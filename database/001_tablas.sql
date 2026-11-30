@@ -534,20 +534,6 @@ BEGIN
 END
 GO
 
-IF EXISTS (
-    SELECT 1
-    FROM sys.columns
-    WHERE object_id = OBJECT_ID('renacimiento')
-      AND name = 'cantidadCreditos'
-      AND (TYPE_NAME(user_type_id) <> 'varchar' OR max_length <> 50)
-)
-BEGIN
-    ALTER TABLE renacimiento
-    ALTER COLUMN cantidadCreditos VARCHAR(50) NOT NULL;
-    PRINT '✅ renacimiento.cantidadCreditos actualizado a VARCHAR(50)';
-END
-GO
-
 -- ================================================
 -- TABLA: Fusiones
 -- ================================================

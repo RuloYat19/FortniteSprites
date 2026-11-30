@@ -57,6 +57,13 @@ export const reglasFusionService = {
   delete: (id) => api.delete(`/reglas-fusion/${id}`),
 };
 
+export const ventajasDroideService = {
+  getAll: (params = {}) => api.get('/ventajas-droide/', {
+    params: { limit: 1000, ...params },
+  }),
+  create: (data) => api.post('/ventajas-droide/', data),
+};
+
 export const materialDroidTycoonService = {
   getAll: (params = {}) => api.get('/materiales-droid-tycoon/', {
     params: { limit: 1000, ...params },

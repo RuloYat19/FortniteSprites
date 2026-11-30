@@ -6,6 +6,7 @@ import {
   materialDroidTycoonService,
   reglasFusionService,
   renacimientosService,
+  ventajasDroideService,
 } from '../../services/api';
 import ComboboxFiltrable from './ComboboxFiltrable';
 import ConfirmModal from '../ConfirmModal';
@@ -14,6 +15,16 @@ import './InformacionDroidTycoon.css';
 
 const TAMANO_PAGINA = 1000;
 const UNIDADES_CREDITOS = ['K', 'M', 'B', 'T', 'Qa'];
+
+function leerEnteroEnv(valor, alternativa) {
+  const numero = Number(valor);
+  return Number.isInteger(numero) ? numero : alternativa;
+}
+
+const CICLO_ACTUAL = leerEnteroEnv(import.meta.env.VITE_CICLO_ACTUAL, 1);
+const RENACIMIENTO_ACTUAL = leerEnteroEnv(import.meta.env.VITE_RENACIMIENTO_ACTUAL, 0);
+const CICLOS_RENACIMIENTO = [...new Set([1, 2, 3, 4, 5, 6, CICLO_ACTUAL])]
+  .sort((a, b) => a - b);
 
 function separarCantidadCreditos(valor) {
   const texto = String(valor ?? '').trim();
@@ -68,7 +79,15 @@ async function cargarTodosLosRegistros(servicio) {
 }
 
 function normalizarNombre(nombre) {
-  return nombre.trim().toLocaleLowerCase('es');
+  return String(nombre ?? '').trim().toLocaleLowerCase('es');
+}
+
+function normalizarRarezaVentaja(rareza) {
+  return String(rareza ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLocaleLowerCase('es');
 }
 
 function obtenerUrlImagen(ruta) {
@@ -102,14 +121,39 @@ function ImagenDroide({ droide, nombre, material, puedeVender = false }) {
   );
 }
 
+function ImagenDroideBusqueda({ numero, nombre, droide }) {
+  const [imagenFallida, setImagenFallida] = useState(false);
+  const url = obtenerUrlImagen(droide?.nombreArchivoImagen);
+
+  return (
+    <div className="droidex-fusion-modal-droid">
+      <small>Droide {numero}</small>
+      {url && !imagenFallida ? (
+        <img
+          src={url}
+          alt={nombre}
+          loading="lazy"
+          onError={() => setImagenFallida(true)}
+        />
+      ) : (
+        <span className="droidex-fusion-modal-fallback" aria-hidden="true">🤖</span>
+      )}
+      <strong>{nombre}</strong>
+    </div>
+  );
+}
+
 function InformacionDroidTycoon() {
   const navigate = useNavigate();
   const [seccionActiva, setSeccionActiva] = useState('fusiones');
   const [vistaFusion, setVistaFusion] = useState('recetas');
   const [fusiones, setFusiones] = useState([]);
   const [reglas, setReglas] = useState([]);
+  const [ventajas, setVentajas] = useState([]);
   const [renacimientos, setRenacimientos] = useState([]);
-  const [cicloRenacimientoFiltro, setCicloRenacimientoFiltro] = useState('todos');
+  const [cicloRenacimientoFiltro, setCicloRenacimientoFiltro] = useState(
+    String(CICLO_ACTUAL),
+  );
   const [materiales, setMateriales] = useState([]);
   const [droides, setDroides] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -128,6 +172,13 @@ function InformacionDroidTycoon() {
   const [cantidadMovimiento, setCantidadMovimiento] = useState('1');
   const [moviendo, setMoviendo] = useState(false);
   const [errorMovimiento, setErrorMovimiento] = useState('');
+  const [modalBuscarDroideAbierto, setModalBuscarDroideAbierto] = useState(false);
+  const [criteriosBusquedaDroide, setCriteriosBusquedaDroide] = useState({
+    nombre: '',
+    material: '',
+  });
+  const [resultadosBusquedaDroide, setResultadosBusquedaDroide] = useState(null);
+  const [errorBusquedaDroide, setErrorBusquedaDroide] = useState('');
 
   const cargarDatos = useCallback(async () => {
     try {
@@ -137,18 +188,21 @@ function InformacionDroidTycoon() {
         registrosDroides,
         registrosRenacimientos,
         registrosMateriales,
+        registrosVentajas,
       ] = await Promise.all([
         cargarTodosLosRegistros(fusionesService.getAll),
         cargarTodosLosRegistros(reglasFusionService.getAll),
         cargarTodosLosRegistros(droidesService.getAll),
         cargarTodosLosRegistros(renacimientosService.getAll),
         cargarTodosLosRegistros(materialDroidTycoonService.getAll),
+        cargarTodosLosRegistros(ventajasDroideService.getAll),
       ]);
       setFusiones(registrosFusion);
       setReglas(registrosReglas);
       setDroides(registrosDroides);
       setRenacimientos(registrosRenacimientos);
       setMateriales(registrosMateriales);
+      setVentajas(registrosVentajas);
     } catch (errorCarga) {
       console.error('Error al cargar la información de Droid Tycoon:', errorCarga);
       setError('No se pudo cargar la información de Droid Tycoon. Intenta de nuevo.');
@@ -174,6 +228,26 @@ function InformacionDroidTycoon() {
   const reglasOrdenadas = useMemo(
     () => [...reglas].sort((a, b) => a.numeroOrden - b.numeroOrden || a.id - b.id),
     [reglas],
+  );
+
+  const ventajasOrdenadas = useMemo(
+    () => [...ventajas].sort((a, b) => a.numeroOrden - b.numeroOrden || a.id - b.id),
+    [ventajas],
+  );
+
+  const ventajasGenerales = useMemo(
+    () => ventajasOrdenadas.filter((ventaja) => {
+      const rareza = normalizarRarezaVentaja(ventaja.rareza);
+      return rareza === 'normal' || rareza === 'arcoiris';
+    }),
+    [ventajasOrdenadas],
+  );
+
+  const ventajasIconicas = useMemo(
+    () => ventajasOrdenadas.filter(
+      (ventaja) => normalizarRarezaVentaja(ventaja.rareza) === 'iconicas',
+    ),
+    [ventajasOrdenadas],
   );
 
   const renacimientosOrdenados = useMemo(
@@ -209,6 +283,14 @@ function InformacionDroidTycoon() {
         value: material.material,
         label: material.material,
       })),
+    [materiales],
+  );
+
+  const ordenMaterialPorNombre = useMemo(
+    () => new Map(materiales.map((material) => [
+      normalizarNombre(material.material),
+      Number(material.numeroOrden),
+    ])),
     [materiales],
   );
 
@@ -285,7 +367,7 @@ function InformacionDroidTycoon() {
     ) + 1;
     setTipoRegistro('renacimientos');
     setNuevoRegistro({
-      ciclo: '1',
+      ciclo: String(CICLO_ACTUAL),
       numeroOrden: String(siguienteNumeroOrden),
       cantidadCreditosValor: '',
       cantidadCreditosUnidad: 'K',
@@ -307,6 +389,72 @@ function InformacionDroidTycoon() {
     setErrorFormulario('');
     setErrorOperacion('');
     setModalAbierto(true);
+  };
+
+  const abrirFormularioVentaja = () => {
+    const siguienteNumeroOrden = ventajas.reduce(
+      (mayor, ventaja) => Math.max(mayor, Number(ventaja.numeroOrden) || 0),
+      0,
+    ) + 1;
+    setTipoRegistro('ventajas');
+    setNuevoRegistro({
+      numeroOrden: String(siguienteNumeroOrden),
+      nombreVentaja: '',
+      nombreDroide: '',
+      rareza: 'Normal',
+      descripcion: '',
+    });
+    setRegistroEditando(null);
+    setErrorFormulario('');
+    setErrorOperacion('');
+    setModalAbierto(true);
+  };
+
+  const abrirBusquedaDroide = () => {
+    setCriteriosBusquedaDroide({ nombre: '', material: '' });
+    setResultadosBusquedaDroide(null);
+    setErrorBusquedaDroide('');
+    setModalBuscarDroideAbierto(true);
+  };
+
+  const cerrarBusquedaDroide = () => {
+    setModalBuscarDroideAbierto(false);
+    setErrorBusquedaDroide('');
+  };
+
+  const buscarDroideEnRenacimientos = (event) => {
+    event.preventDefault();
+    setErrorBusquedaDroide('');
+
+    const nombreDroide = criteriosBusquedaDroide.nombre.trim();
+    const nombreMaterial = criteriosBusquedaDroide.material.trim();
+    const ordenMaterialIngresado = ordenMaterialPorNombre.get(
+      normalizarNombre(nombreMaterial),
+    );
+
+    if (!nombreDroide || !nombreMaterial || !Number.isFinite(ordenMaterialIngresado)) {
+      setResultadosBusquedaDroide(null);
+      setErrorBusquedaDroide('Selecciona un droide y un material válidos.');
+      return;
+    }
+
+    const coincidencias = renacimientosOrdenados.filter((renacimiento) => (
+      Number(renacimiento.ciclo) === CICLO_ACTUAL
+      && Number(renacimiento.numeroOrden) > RENACIMIENTO_ACTUAL
+      && [1, 2, 3].some((numeroDroide) => {
+        const nombreRequerido = renacimiento[`droide${numeroDroide}`];
+        const materialRequerido = renacimiento[`material${numeroDroide}`];
+        const ordenMaterialRequerido = ordenMaterialPorNombre.get(
+          normalizarNombre(materialRequerido),
+        );
+
+        return normalizarNombre(nombreRequerido) === normalizarNombre(nombreDroide)
+          && Number.isFinite(ordenMaterialRequerido)
+          && ordenMaterialRequerido <= ordenMaterialIngresado;
+      })
+    ));
+
+    setResultadosBusquedaDroide(coincidencias);
   };
 
   const abrirEdicionRenacimiento = (registro) => {
@@ -383,7 +531,9 @@ function InformacionDroidTycoon() {
       ? ['droide1', 'droide2', 'droide3', 'droideResultante', 'rarezaResultante']
       : tipoRegistro === 'renacimientos'
         ? ['droide1', 'material1', 'droide2', 'material2', 'droide3', 'material3']
-        : ['descripcion'];
+        : tipoRegistro === 'ventajas'
+          ? ['nombreVentaja', 'nombreDroide', 'rareza', 'descripcion']
+          : ['descripcion'];
 
     if (camposTexto.some((campo) => !nuevoRegistro[campo]?.trim())) {
       setErrorFormulario(tipoRegistro === 'recetas'
@@ -481,6 +631,16 @@ function InformacionDroidTycoon() {
             registro.id === registroEditando.id ? response.data : registro
           ))
           : [...actuales, response.data]);
+      } else if (tipoRegistro === 'ventajas') {
+        const datos = {
+          numeroOrden,
+          nombreVentaja: nuevoRegistro.nombreVentaja.trim(),
+          nombreDroide: nuevoRegistro.nombreDroide.trim(),
+          rareza: nuevoRegistro.rareza.trim(),
+          'descripción': nuevoRegistro.descripcion.trim(),
+        };
+        const response = await ventajasDroideService.create(datos);
+        setVentajas((actuales) => [...actuales, response.data]);
       } else {
         const datos = {
           numeroOrden,
@@ -687,6 +847,9 @@ function InformacionDroidTycoon() {
               {seccion.id === 'renacimientos' && (
                 <span className="droidex-nav-count">{renacimientosFiltrados.length}</span>
               )}
+              {seccion.id === 'ventajas' && (
+                <span className="droidex-nav-count">{ventajas.length}</span>
+              )}
             </button>
           ))}
         </nav>
@@ -710,18 +873,126 @@ function InformacionDroidTycoon() {
                 ? 'Consulta las recetas y reglas disponibles para fusionar droides.'
                 : seccionActiva === 'renacimientos'
                   ? 'Consulta las recetas, requisitos y recompensas de cada renacimiento.'
+                  : seccionActiva === 'ventajas'
+                    ? 'Consulta las ventajas generales e icónicas de los droides.'
                 : `La información de ${secciones.find((seccion) => seccion.id === seccionActiva)?.etiqueta.toLowerCase()} estará disponible próximamente.`}
             </p>
           </div>
-          {(seccionActiva === 'fusiones' || seccionActiva === 'renacimientos') && (
+          {seccionActiva === 'fusiones' && (
             <div className="droidex-header-stat">
-              <span>{seccionActiva === 'fusiones' ? fusiones.length : renacimientosFiltrados.length}</span>
-              <small>{seccionActiva === 'fusiones' ? 'Recetas' : 'Renacimientos'}</small>
+              <span>{fusiones.length}</span>
+              <small>Recetas</small>
+            </div>
+          )}
+          {seccionActiva === 'renacimientos' && (
+            <div className="informacion-renacimiento-header-stats">
+              <div className="droidex-header-stat">
+                <span>{renacimientosFiltrados.length}</span>
+                <small>Renacimientos</small>
+              </div>
+              <div className="droidex-header-stat">
+                <span>{RENACIMIENTO_ACTUAL}</span>
+                <small># Renacimiento actual</small>
+              </div>
+            </div>
+          )}
+          {seccionActiva === 'ventajas' && (
+            <div className="droidex-header-stat">
+              <span>{ventajas.length}</span>
+              <small>Ventajas</small>
             </div>
           )}
         </header>
 
-        {seccionActiva === 'fusiones' ? (
+        {seccionActiva === 'ventajas' ? (
+          <>
+            <div className="informacion-ventajas-controls">
+              <button
+                type="button"
+                className="informacion-fusion-add-button"
+                onClick={abrirFormularioVentaja}
+                disabled={cargando || Boolean(error)}
+              >
+                + Agregar ventaja
+              </button>
+            </div>
+            <div className="informacion-ventajas-secciones">
+              {error ? (
+              <div className="droidex-error" role="alert">
+                <span>{error}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError('');
+                    setCargando(true);
+                    setIntentoCarga((intento) => intento + 1);
+                  }}
+                >
+                  Reintentar
+                </button>
+              </div>
+              ) : cargando ? (
+                <div className="droidex-message" role="status">Cargando ventajas...</div>
+              ) : (
+                [
+                  { titulo: 'Ventajas Generales', registros: ventajasGenerales },
+                  { titulo: 'Ventajas Icónicas', registros: ventajasIconicas },
+                ].map(({ titulo, registros }) => (
+                  <section className="informacion-ventajas-grupo" key={titulo}>
+                    <header className="informacion-ventajas-grupo-header">
+                      <h2>{titulo}</h2>
+                      <span>{registros.length}</span>
+                    </header>
+                    {registros.length === 0 ? (
+                      <div className="droidex-message">
+                        Todavía no hay ventajas registradas en esta sección.
+                      </div>
+                    ) : (
+                      <div className="informacion-ventajas-list">
+                        {registros.map((ventaja) => {
+                          const droide = droidesPorNombre.get(
+                            normalizarNombre(ventaja.nombreDroide),
+                          );
+                          const urlImagen = obtenerUrlImagen(droide?.nombreArchivoImagen);
+
+                          return (
+                            <article className="informacion-ventaja-card" key={ventaja.id}>
+                              <div className="informacion-ventaja-meta">
+                                <span>#{ventaja.numeroOrden}</span>
+                                <span className="informacion-ventaja-rarity">
+                                  {ventaja.rareza}
+                                </span>
+                              </div>
+                              <div className="informacion-ventaja-content">
+                                <h3>
+                                  {ventaja.nombreVentaja}
+                                  {normalizarRarezaVentaja(ventaja.rareza) === 'iconicas' && (
+                                    <span className="informacion-ventaja-title-droide">
+                                      {' · '}{ventaja.nombreDroide}
+                                    </span>
+                                  )}
+                                </h3>
+                                <p>{ventaja.descripción}</p>
+                              </div>
+                              <div className="informacion-ventaja-droide">
+                                {urlImagen ? (
+                                  <img src={urlImagen} alt={ventaja.nombreDroide} loading="lazy" />
+                                ) : (
+                                  <span aria-hidden="true">🤖</span>
+                                )}
+                                <small>{ventaja.nombreDroide}</small>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+                ))
+              )}
+            </div>
+          </>
+        ) : seccionActiva === 'fusiones' ? (
           <>
             <div className="informacion-fusion-controls">
               <div className="informacion-fusion-tabs" role="tablist" aria-label="Información de fusiones">
@@ -757,7 +1028,6 @@ function InformacionDroidTycoon() {
                 + Agregar {vistaFusion === 'recetas' ? 'receta' : 'regla'}
               </button>
             </div>
-
             <section
               id="panel-fusion"
               role="tabpanel"
@@ -941,11 +1211,19 @@ function InformacionDroidTycoon() {
                   aria-label="Filtrar renacimientos por ciclo"
                 >
                   <option value="todos">Todos los ciclos</option>
-                  {[1, 2, 3, 4, 5, 6].map((ciclo) => (
+                  {CICLOS_RENACIMIENTO.map((ciclo) => (
                     <option key={ciclo} value={String(ciclo)}>Ciclo {ciclo}</option>
                   ))}
                 </select>
               </label>
+              <button
+                type="button"
+                className="informacion-renacimiento-search-button"
+                onClick={abrirBusquedaDroide}
+                disabled={cargando || Boolean(error)}
+              >
+                🔎 Buscar Droide
+              </button>
               <button
                 type="button"
                 className="informacion-fusion-add-button"
@@ -1074,14 +1352,18 @@ function InformacionDroidTycoon() {
 
                       <div className="informacion-renacimiento-rewards">
                         {[
-                          ['Cristales Nova', renacimiento.cantidadCristalesNovaRenacimiento],
-                          ['Cristales Nova de Super Renacimiento', renacimiento.cantidadCristalesNovaSuperRenacimiento],
-                          ['Aumento de créditos', renacimiento.cantidadAumentadaCreditos],
-                          ['Aumento de XP', renacimiento.cantidadAumentadaXP],
-                        ].map(([etiqueta, cantidad]) => (
+                          ['Cristales Nova', renacimiento.cantidadCristalesNovaRenacimiento, false],
+                          ['Cristales Nova de Super Renacimiento', renacimiento.cantidadCristalesNovaSuperRenacimiento, false],
+                          ['Aumento de créditos', renacimiento.cantidadAumentadaCreditos, true],
+                          ['Aumento de XP', renacimiento.cantidadAumentadaXP, true],
+                        ].map(([etiqueta, cantidad, esPorcentaje]) => (
                           <div className="informacion-renacimiento-reward" key={etiqueta}>
                             <small>{etiqueta}</small>
-                            <strong>{Number(cantidad).toLocaleString('es')}</strong>
+                            <strong>
+                              {esPorcentaje ? '+' : ''}
+                              {Number(cantidad).toLocaleString('es')}
+                              {esPorcentaje ? '%' : ''}
+                            </strong>
                           </div>
                         ))}
                       </div>
@@ -1095,6 +1377,119 @@ function InformacionDroidTycoon() {
         ) : (
           <div className="droidex-message">
             Esta sección todavía no cuenta con información disponible.
+          </div>
+        )}
+
+        {modalBuscarDroideAbierto && (
+          <div
+            className="droidex-modal-overlay"
+            onClick={cerrarBusquedaDroide}
+          >
+            <section
+              className="droidex-fusion-modal informacion-renacimiento-search-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="informacion-renacimiento-search-title"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <header className="droidex-fusion-modal-header">
+                <div>
+                  <p className="droidex-eyebrow">Renacimientos</p>
+                  <h2 id="informacion-renacimiento-search-title">Buscar Droide</h2>
+                </div>
+                <button
+                  type="button"
+                  className="droidex-modal-close"
+                  onClick={cerrarBusquedaDroide}
+                  aria-label="Cerrar búsqueda"
+                >
+                  ×
+                </button>
+              </header>
+
+              <form
+                className="informacion-renacimiento-search-form"
+                onSubmit={buscarDroideEnRenacimientos}
+              >
+                <ComboboxFiltrable
+                  id="informacion-renacimiento-search-name"
+                  label="Nombre del droide"
+                  value={criteriosBusquedaDroide.nombre}
+                  options={droidesOpciones}
+                  noOptionsText="No hay droides que coincidan."
+                  onChange={(opcion) => {
+                    setCriteriosBusquedaDroide((actual) => ({
+                      ...actual,
+                      nombre: opcion?.value || '',
+                    }));
+                    setResultadosBusquedaDroide(null);
+                    setErrorBusquedaDroide('');
+                  }}
+                />
+                <ComboboxFiltrable
+                  id="informacion-renacimiento-search-material"
+                  label="Material"
+                  value={criteriosBusquedaDroide.material}
+                  options={materialesOpciones}
+                  noOptionsText="No hay materiales que coincidan."
+                  onChange={(opcion) => {
+                    setCriteriosBusquedaDroide((actual) => ({
+                      ...actual,
+                      material: opcion?.value || '',
+                    }));
+                    setResultadosBusquedaDroide(null);
+                    setErrorBusquedaDroide('');
+                  }}
+                />
+                <button type="submit" className="informacion-fusion-add-button">
+                  🔍 Buscar recetas
+                </button>
+              </form>
+
+              {errorBusquedaDroide && (
+                <div className="droidex-error" role="alert">{errorBusquedaDroide}</div>
+              )}
+
+              {resultadosBusquedaDroide !== null && (
+                resultadosBusquedaDroide.length === 0 ? (
+                  <div className="droidex-message">
+                    No se encontraron renacimientos posteriores al #{RENACIMIENTO_ACTUAL}
+                    {' '}en el ciclo {CICLO_ACTUAL} que requieran este droide.
+                  </div>
+                ) : (
+                  <div className="droidex-fusion-modal-recipes" aria-label="Renacimientos encontrados">
+                    {resultadosBusquedaDroide.map((renacimiento) => (
+                      <article
+                        className="droidex-fusion-modal-entry"
+                        key={renacimiento.id}
+                      >
+                        <h3>Renacimiento #{renacimiento.numeroOrden}</h3>
+                        <div
+                          className="droidex-fusion-modal-components"
+                          aria-label={`Droides requeridos para el renacimiento ${renacimiento.numeroOrden}`}
+                        >
+                          {[1, 2, 3].map((numeroDroide) => {
+                            const nombre = renacimiento[`droide${numeroDroide}`];
+                            return (
+                              <Fragment key={`${renacimiento.id}-${numeroDroide}`}>
+                                {numeroDroide > 1 && (
+                                  <span className="droidex-fusion-modal-plus" aria-hidden="true">+</span>
+                                )}
+                                <ImagenDroideBusqueda
+                                  numero={numeroDroide}
+                                  nombre={nombre}
+                                  droide={droidesPorNombre.get(normalizarNombre(nombre))}
+                                />
+                              </Fragment>
+                            );
+                          })}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )
+              )}
+            </section>
           </div>
         )}
 
@@ -1120,7 +1515,9 @@ function InformacionDroidTycoon() {
                       ? 'receta de fusión'
                       : tipoRegistro === 'renacimientos'
                         ? 'receta de renacimiento'
-                        : 'regla de fusión'}
+                        : tipoRegistro === 'ventajas'
+                          ? 'ventaja de droide'
+                          : 'regla de fusión'}
                   </h2>
                 </div>
                 <button
@@ -1291,6 +1688,55 @@ function InformacionDroidTycoon() {
                     </label>
                   ))}
                 </>
+              ) : tipoRegistro === 'ventajas' ? (
+                <>
+                  <label>
+                    Nombre de la ventaja
+                    <input
+                      type="text"
+                      name="nombreVentaja"
+                      maxLength="50"
+                      value={nuevoRegistro.nombreVentaja || ''}
+                      onChange={manejarCambioFormulario}
+                      required
+                    />
+                  </label>
+                  <ComboboxFiltrable
+                    id="informacion-ventaja-droide"
+                    label="Nombre del droide"
+                    value={nuevoRegistro.nombreDroide || ''}
+                    options={droidesOpciones}
+                    noOptionsText="No hay droides que coincidan."
+                    onChange={(opcion) => setNuevoRegistro((actual) => ({
+                      ...actual,
+                      nombreDroide: opcion?.value || '',
+                    }))}
+                  />
+                  <label>
+                    Rareza
+                    <select
+                      name="rareza"
+                      value={nuevoRegistro.rareza || 'Normal'}
+                      onChange={manejarCambioFormulario}
+                      required
+                    >
+                      <option value="Normal">Normal</option>
+                      <option value="Arcoiris">Arcoiris</option>
+                      <option value="Icónicas">Icónicas</option>
+                    </select>
+                  </label>
+                  <label>
+                    Descripción
+                    <textarea
+                      name="descripcion"
+                      value={nuevoRegistro.descripcion || ''}
+                      onChange={manejarCambioFormulario}
+                      maxLength="275"
+                      rows="4"
+                      required
+                    />
+                  </label>
+                </>
               ) : (
                 <label>
                   Descripción de la regla
@@ -1329,6 +1775,7 @@ function InformacionDroidTycoon() {
             </form>
           </div>
         )}
+
         {movimientoPendiente && (
           <div
             className="droidex-modal-overlay"

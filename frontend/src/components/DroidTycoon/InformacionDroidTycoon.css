@@ -73,6 +73,68 @@
   border-color: #35cf35;
 }
 
+.informacion-renacimiento-header-stats {
+  display: flex;
+  flex-shrink: 0;
+  gap: 10px;
+}
+
+.informacion-renacimiento-search-button {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid #35cf35;
+  border-radius: 8px;
+  background: rgba(15, 52, 96, 0.3);
+  color: #35cf35;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.informacion-renacimiento-search-button:hover:not(:disabled) {
+  background: rgba(53, 207, 53, 0.12);
+}
+
+.informacion-renacimiento-search-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.informacion-renacimiento-search-modal {
+  width: min(100%, 900px);
+}
+
+.informacion-renacimiento-search-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px;
+}
+
+.informacion-renacimiento-search-form > button {
+  grid-column: 1 / -1;
+}
+
+.informacion-renacimiento-search-form .combobox-filtrable-label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: #bbc3d2;
+  font-size: 0.88rem;
+}
+
+.informacion-renacimiento-search-form .combobox-filtrable input {
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid #315078;
+  border-radius: 7px;
+  outline: 0;
+  background: #1a1a2e;
+  color: #fff;
+  font: inherit;
+}
+
 .droidex-modal > label:not(.droidex-checkbox) textarea {
   min-height: 120px;
   padding: 9px 12px;
@@ -97,6 +159,131 @@
 .informacion-renacimiento-list {
   display: grid;
   gap: 10px;
+}
+
+.informacion-ventajas-secciones {
+  display: grid;
+  gap: 28px;
+}
+
+.informacion-ventajas-controls {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+}
+
+.informacion-ventajas-grupo {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.informacion-ventajas-grupo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.informacion-ventajas-grupo-header h2 {
+  margin: 0;
+  color: #35cf35;
+  font-size: 1.35rem;
+}
+
+.informacion-ventajas-grupo-header > span {
+  display: grid;
+  min-width: 38px;
+  min-height: 34px;
+  place-items: center;
+  padding: 0 10px;
+  border: 1px solid #315078;
+  border-radius: 999px;
+  color: #ffca55;
+  font-weight: 700;
+}
+
+.informacion-ventajas-list {
+  display: grid;
+  gap: 10px;
+}
+
+.informacion-ventaja-card {
+  display: grid;
+  grid-template-columns: minmax(74px, 0.35fr) minmax(0, 2fr) minmax(105px, 0.55fr);
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid #0f3460;
+  border-radius: 12px;
+  background: rgba(15, 52, 96, 0.24);
+}
+
+.informacion-ventaja-meta {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: #ffca55;
+  font-weight: 700;
+  text-align: center;
+}
+
+.informacion-ventaja-rarity {
+  padding: 4px 9px;
+  border: 1px solid rgba(53, 207, 53, 0.45);
+  border-radius: 999px;
+  color: #35cf35;
+  font-size: 0.72rem;
+}
+
+.informacion-ventaja-content {
+  min-width: 0;
+}
+
+.informacion-ventaja-content h3 {
+  margin: 0 0 6px;
+  color: #fff;
+  font-size: 1.05rem;
+}
+
+.informacion-ventaja-title-droide {
+  color: #35cf35;
+  font-size: 0.9em;
+}
+
+.informacion-ventaja-content p {
+  margin: 0;
+  color: #d3d8e2;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.informacion-ventaja-droide {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  gap: 6px;
+  color: #35cf35;
+  text-align: center;
+}
+
+.informacion-ventaja-droide img {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+}
+
+.informacion-ventaja-droide > span {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  font-size: 1.8rem;
+}
+
+.informacion-ventaja-droide small {
+  color: #d3d8e2;
+  overflow-wrap: anywhere;
 }
 
 .informacion-renacimiento-row {
@@ -438,6 +625,35 @@
 }
 
 @media (max-width: 700px) {
+  .informacion-ventaja-card {
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 10px;
+    padding: 14px 10px;
+  }
+
+  .informacion-ventaja-meta {
+    grid-column: 1;
+    grid-row: 1 / 3;
+  }
+
+  .informacion-ventaja-content {
+    grid-column: 2;
+  }
+
+  .informacion-ventaja-droide {
+    grid-column: 2;
+    grid-template-columns: 38px minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    text-align: left;
+  }
+
+  .informacion-ventaja-droide img,
+  .informacion-ventaja-droide > span {
+    width: 38px;
+    height: 38px;
+  }
+
   .informacion-fusion-row {
     grid-template-columns: 60px minmax(0, 1fr) 24px minmax(92px, 0.55fr);
     gap: 7px;
@@ -580,6 +796,18 @@
   .informacion-renacimiento-credit-inputs {
     grid-template-columns: minmax(0, 1fr) 105px;
     gap: 8px;
+  }
+
+  .informacion-renacimiento-search-form {
+    grid-template-columns: 1fr;
+  }
+
+  .informacion-renacimiento-search-form > button {
+    grid-column: auto;
+  }
+
+  .informacion-renacimiento-header-stats {
+    gap: 6px;
   }
 
   .informacion-renacimiento-form-droide {

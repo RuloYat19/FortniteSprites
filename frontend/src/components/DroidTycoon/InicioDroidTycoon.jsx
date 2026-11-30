@@ -2,19 +2,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import '../Inicio.css';
 import './InicioDroidTycoon.css';
 
-const opciones = [
-  {
-    titulo: 'Ventajas de Droides',
-    descripcion: 'Consulta las ventajas generales e icónicas.',
-    icono: '✨',
-  },
-  {
-    titulo: 'Renacimientos',
-    descripcion: 'Revisa los ciclos y requisitos de renacimiento.',
-    icono: '♻️',
-  },
-];
-
 function InicioDroidTycoon() {
   const navigate = useNavigate();
 
@@ -25,7 +12,7 @@ function InicioDroidTycoon() {
         className="inicio-droid-tycoon-back"
         onClick={() => navigate('/')}
       >
-        ← Programas
+        ← Volver a Programas
       </button>
 
       <h1>Droid Tycoon</h1>
@@ -57,22 +44,9 @@ function InicioDroidTycoon() {
           </div>
           <div className="inicio-card-content">
             <h3>Información de Droid Tycoon</h3>
-            <p>Consulta las recetas y reglas de fusión.</p>
+            <p>Consulta ventajas, renacimientos y fusiones.</p>
           </div>
         </Link>
-
-        {opciones.map((opcion) => (
-          <article className="inicio-card inicio-droid-tycoon-pending" key={opcion.titulo}>
-            <div className="inicio-card-image inicio-droid-tycoon-option-icon">
-              <span aria-hidden="true">{opcion.icono}</span>
-            </div>
-            <div className="inicio-card-content">
-              <h3>{opcion.titulo}</h3>
-              <p>{opcion.descripcion}</p>
-              <span className="inicio-droid-tycoon-badge">Próximamente</span>
-            </div>
-          </article>
-        ))}
       </div>
     </main>
   );
