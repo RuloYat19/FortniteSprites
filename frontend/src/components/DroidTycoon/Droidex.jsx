@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ConfirmModal from '../ConfirmModal';
 import {
@@ -127,6 +127,7 @@ function ImagenDroideFusion({ etiqueta, nombre, droide }) {
 
 function Droidex() {
   const navigate = useNavigate();
+  const filtroMaterialesRef = useRef(null);
   const [droides, setDroides] = useState([]);
   const [materialesDisponibles, setMaterialesDisponibles] = useState([]);
   const [materialesAsignados, setMaterialesAsignados] = useState([]);
@@ -138,10 +139,17 @@ function Droidex() {
   const [intentoRecargarRecetas, setIntentoRecargarRecetas] = useState(0);
   const [droideRecetaAbierta, setDroideRecetaAbierta] = useState(null);
   const [seccionActiva, setSeccionActiva] = useState('droidex');
-  const [busqueda, setBusqueda] = useState('');
-  const [rarezaFiltro, setRarezaFiltro] = useState('');
-  const [ordenScourgedex, setOrdenScourgedex] = useState('vista-droidex');
-  const [materialesFiltro, setMaterialesFiltro] = useState([]);
+  const [filtrosDroidex, setFiltrosDroidex] = useState({
+    busqueda: '',
+    rareza: '',
+    materiales: [],
+    ordenMateriales: 'vista-droidex',
+  });
+  const [filtrosScourgedex, setFiltrosScourgedex] = useState({
+    busqueda: '',
+    rareza: '',
+    orden: 'vista-droidex',
+  });
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [actualizandoId, setActualizandoId] = useState(null);
@@ -155,6 +163,31 @@ function Droidex() {
   const [eliminandoId, setEliminandoId] = useState(null);
   const [confirmarLimpiarScourgedex, setConfirmarLimpiarScourgedex] = useState(false);
   const [limpiandoScourgedex, setLimpiandoScourgedex] = useState(false);
+
+  const filtrosActivos = seccionActiva === 'scourgedex'
+    ? filtrosScourgedex
+    : filtrosDroidex;
+  const busqueda = filtrosActivos.busqueda;
+  const rarezaFiltro = filtrosActivos.rareza;
+  const ordenScourgedex = filtrosScourgedex.orden;
+  const materialesFiltro = filtrosDroidex.materiales;
+  const ordenMaterialesDroidex = filtrosDroidex.ordenMateriales;
+
+  useEffect(() => {
+    const cerrarFiltroAlHacerClickFuera = (event) => {
+      if (
+        filtroMaterialesRef.current
+        && !filtroMaterialesRef.current.contains(event.target)
+      ) {
+        filtroMaterialesRef.current.open = false;
+      }
+    };
+
+    document.addEventListener('pointerdown', cerrarFiltroAlHacerClickFuera);
+    return () => {
+      document.removeEventListener('pointerdown', cerrarFiltroAlHacerClickFuera);
+    };
+  }, []);
 
   const cargarDatos = async () => {
     setCargando(true);
@@ -245,6 +278,23 @@ function Droidex() {
     [nombresDisponibles],
   );
 
+  const ordenPorNombreDroide = useMemo(
+    () => new Map(nombresOrdenados.map((registro) => [
+      normalizarTexto(registro.nombre.trim()),
+      registro.numeroOrden,
+    ])),
+    [nombresOrdenados],
+  );
+
+  const droidesOrdenadosPorNombre = useMemo(
+    () => [...droides].sort((droideA, droideB) => {
+      const ordenA = ordenPorNombreDroide.get(normalizarTexto(droideA.nombre.trim())) ?? Infinity;
+      const ordenB = ordenPorNombreDroide.get(normalizarTexto(droideB.nombre.trim())) ?? Infinity;
+      return ordenA - ordenB || droideA.id - droideB.id;
+    }),
+    [droides, ordenPorNombreDroide],
+  );
+
   const rarezasOrdenadas = useMemo(
     () => [...rarezasDisponibles].sort((a, b) => a.numeroOrden - b.numeroOrden),
     [rarezasDisponibles],
@@ -311,22 +361,46 @@ function Droidex() {
 
   const droidesFiltrados = useMemo(() => {
     const texto = busqueda.trim().toLocaleLowerCase('es');
-    const mostrarVistaDroidex = seccionActiva === 'scourgedex'
-      && ordenScourgedex === 'vista-droidex';
 
-    const filtrados = droides.filter((droide) => {
+    const filtrados = droidesOrdenadosPorNombre.filter((droide) => {
       const coincideTexto = !texto
         || droide.nombre.toLocaleLowerCase('es').includes(texto)
         || droide.clase.toLocaleLowerCase('es').includes(texto);
       const coincideRareza = !rarezaFiltro || droide.rareza === rarezaFiltro;
       const coincideSeccion = seccionActiva !== 'scourgedex'
-        || mostrarVistaDroidex
         || normalizarTexto(droide.rareza) !== 'iconico';
 
       return coincideTexto && coincideRareza && coincideSeccion;
     });
 
-    if (seccionActiva !== 'scourgedex' || mostrarVistaDroidex) return filtrados;
+    if (seccionActiva === 'droidex' && ordenMaterialesDroidex !== 'vista-droidex') {
+      const materialesSeleccionados = new Set(materialesFiltro);
+      const materialesPorDroide = new Map();
+
+      materialesAsignados.forEach((asignacion) => {
+        if (
+          asignacion.estaEnInventario
+          && materialesSeleccionados.has(asignacion.material)
+        ) {
+          const materialesActuales = materialesPorDroide.get(asignacion.droide_id) || new Set();
+          materialesActuales.add(asignacion.material);
+          materialesPorDroide.set(asignacion.droide_id, materialesActuales);
+        }
+      });
+
+      const masMaterialesPrimero = ordenMaterialesDroidex === 'ya-estan';
+      return filtrados.sort((droideA, droideB) => {
+        const cantidadA = materialesPorDroide.get(droideA.id)?.size || 0;
+        const cantidadB = materialesPorDroide.get(droideB.id)?.size || 0;
+        return masMaterialesPrimero
+          ? cantidadB - cantidadA
+          : cantidadA - cantidadB;
+      });
+    }
+
+    if (seccionActiva !== 'scourgedex' || ordenScourgedex === 'vista-droidex') {
+      return filtrados;
+    }
 
     const marcadosPrimero = ordenScourgedex === 'marcados';
     return filtrados.sort((droideA, droideB) => {
@@ -335,7 +409,16 @@ function Droidex() {
       if (droideAMarcado === droideBMarcado) return 0;
       return droideAMarcado === marcadosPrimero ? -1 : 1;
     });
-  }, [busqueda, droides, ordenScourgedex, rarezaFiltro, seccionActiva]);
+  }, [
+    busqueda,
+    droidesOrdenadosPorNombre,
+    materialesAsignados,
+    materialesFiltro,
+    ordenMaterialesDroidex,
+    ordenScourgedex,
+    rarezaFiltro,
+    seccionActiva,
+  ]);
 
   const recetasPorDroideResultante = useMemo(() => {
     const recetasOrdenadas = [...recetasFusion].sort(
@@ -510,9 +593,21 @@ function Droidex() {
   };
 
   const limpiarFiltros = () => {
-    setBusqueda('');
-    setRarezaFiltro('');
-    setMaterialesFiltro([]);
+    if (seccionActiva === 'scourgedex') {
+      setFiltrosScourgedex({
+        busqueda: '',
+        rareza: '',
+        orden: 'vista-droidex',
+      });
+      return;
+    }
+
+    setFiltrosDroidex({
+      busqueda: '',
+      rareza: '',
+      materiales: [],
+      ordenMateriales: 'vista-droidex',
+    });
   };
 
   const abrirFormularioNuevo = () => {
@@ -674,8 +769,8 @@ function Droidex() {
             </p>
           </div>
           <div className="droidex-header-stat">
-            <span>{totales.impecables}</span>
-            <small>Impecables</small>
+            <span>{seccionActiva === 'scourgedex' ? totales.scourgedex : totales.impecables}</span>
+            <small>{seccionActiva === 'scourgedex' ? 'En Scourgedex' : 'Impecables'}</small>
           </div>
         </header>
 
@@ -685,14 +780,28 @@ function Droidex() {
             <input
               type="search"
               value={busqueda}
-              onChange={(event) => setBusqueda(event.target.value)}
+              onChange={(event) => {
+                const valor = event.target.value;
+                if (seccionActiva === 'scourgedex') {
+                  setFiltrosScourgedex((actuales) => ({ ...actuales, busqueda: valor }));
+                } else {
+                  setFiltrosDroidex((actuales) => ({ ...actuales, busqueda: valor }));
+                }
+              }}
               placeholder="Buscar por nombre o clase..."
               aria-label="Buscar por nombre o clase"
             />
           </label>
           <select
             value={rarezaFiltro}
-            onChange={(event) => setRarezaFiltro(event.target.value)}
+            onChange={(event) => {
+              const valor = event.target.value;
+              if (seccionActiva === 'scourgedex') {
+                setFiltrosScourgedex((actuales) => ({ ...actuales, rareza: valor }));
+              } else {
+                setFiltrosDroidex((actuales) => ({ ...actuales, rareza: valor }));
+              }
+            }}
             aria-label="Filtrar por rareza"
           >
             <option value="">Todas las rarezas</option>
@@ -710,35 +819,56 @@ function Droidex() {
               {limpiandoScourgedex ? 'Deseleccionando...' : 'Deseleccionar todos'}
             </button>
           ) : (
-            <details className="droidex-material-filter">
-              <summary>
-                Materiales{materialesFiltro.length > 0 ? ` (${materialesFiltro.length})` : ''}
-              </summary>
-              <div className="droidex-material-filter-options" role="group" aria-label="Filtrar materiales">
-                {materialesOrdenados.length > 0 ? materialesOrdenados.map((material) => (
-                  <label key={material.id}>
-                    <input
-                      type="checkbox"
-                      checked={materialesFiltro.includes(material.material)}
-                      onChange={() => setMaterialesFiltro((actuales) => (
-                        actuales.includes(material.material)
-                          ? actuales.filter((nombre) => nombre !== material.material)
-                          : [...actuales, material.material]
-                      ))}
-                    />
-                    {material.material}
-                  </label>
-                )) : (
-                  <span>No hay materiales registrados.</span>
-                )}
-              </div>
-            </details>
+            <>
+              <details className="droidex-material-filter" ref={filtroMaterialesRef}>
+                <summary>
+                  Materiales{materialesFiltro.length > 0 ? ` (${materialesFiltro.length})` : ''}
+                </summary>
+                <div className="droidex-material-filter-options" role="group" aria-label="Filtrar materiales">
+                  {materialesOrdenados.length > 0 ? materialesOrdenados.map((material) => (
+                    <label key={material.id}>
+                      <input
+                        type="checkbox"
+                        checked={materialesFiltro.includes(material.material)}
+                        onChange={() => setFiltrosDroidex((actuales) => ({
+                          ...actuales,
+                          materiales: actuales.materiales.includes(material.material)
+                            ? actuales.materiales.filter((nombre) => nombre !== material.material)
+                            : [...actuales.materiales, material.material],
+                        }))}
+                      />
+                      {material.material}
+                    </label>
+                  )) : (
+                    <span>No hay materiales registrados.</span>
+                  )}
+                </div>
+              </details>
+              <select
+                className="droidex-material-sort"
+                value={ordenMaterialesDroidex}
+                onChange={(event) => setFiltrosDroidex((actuales) => ({
+                  ...actuales,
+                  ordenMateriales: event.target.value,
+                }))}
+                aria-label="Ordenar droides por materiales seleccionados"
+              >
+                <option value="vista-droidex">Vista Droidex</option>
+                <option value="faltan">Faltan de Materiales</option>
+                <option value="ya-estan">Ya están de Materiales</option>
+              </select>
+            </>
           )}
           <button
             type="button"
             className="droidex-clear-filters-button"
             onClick={limpiarFiltros}
-            disabled={!busqueda && !rarezaFiltro && materialesFiltro.length === 0}
+            disabled={seccionActiva === 'scourgedex'
+              ? !busqueda && !rarezaFiltro && ordenScourgedex === 'vista-droidex'
+              : !busqueda
+                && !rarezaFiltro
+                && materialesFiltro.length === 0
+                && ordenMaterialesDroidex === 'vista-droidex'}
           >
             Limpiar filtros
           </button>
@@ -746,7 +876,10 @@ function Droidex() {
             <select
               className="droidex-scourgedex-sort"
               value={ordenScourgedex}
-              onChange={(event) => setOrdenScourgedex(event.target.value)}
+              onChange={(event) => setFiltrosScourgedex((actuales) => ({
+                ...actuales,
+                orden: event.target.value,
+              }))}
               aria-label="Ordenar droides del Scourgedex"
             >
               <option value="vista-droidex">Vista Droidex</option>
