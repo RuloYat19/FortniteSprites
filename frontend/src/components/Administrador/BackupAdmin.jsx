@@ -161,7 +161,9 @@ function BackupAdmin({
   const getNombreTablaLegible = (nombre) => {
     const nombres = {
       'sprits': 'Sprits',
-      'cantidadPolvoEspiritu': 'Cantidad de Polvo',
+      'cantidadPolvoEspirituExtraer': 'Polvo al Extraer',
+      'cantidadPolvoEspirituInvocar': 'Polvo al Invocar',
+      'cantidadPolvoEspirituInvocarDominados': 'Polvo al Invocar (Dominados)',
       'material': 'Materiales',
       'nombresSprites': 'Nombres de Sprites',
       'ordenDefault': 'Orden Default',
@@ -186,7 +188,9 @@ function BackupAdmin({
   const getIconoTabla = (nombre) => {
     const iconos = {
       'sprits': '🃏',
-      'cantidadPolvoEspiritu': '⚗️',
+      'cantidadPolvoEspirituExtraer': '⚗️',
+      'cantidadPolvoEspirituInvocar': '✨',
+      'cantidadPolvoEspirituInvocarDominados': '💠',
       'material': '📦',
       'nombresSprites': '📝',
       'ordenDefault': '📋',

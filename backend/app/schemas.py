@@ -95,6 +95,31 @@ class CantidadPolvoInvocarResponse(CantidadPolvoInvocarBase):
     class Config:
         from_attributes = True
 
+class CantidadPolvoInvocarDominadosBase(BaseModel):
+    numeroOrden: int
+    temporada: Optional[str] = None
+    material: str
+    rareza: str
+    cantidad: int
+
+class CantidadPolvoInvocarDominadosCreate(CantidadPolvoInvocarDominadosBase):
+    pass
+
+class CantidadPolvoInvocarDominadosUpdate(BaseModel):
+    numeroOrden: Optional[int] = None
+    temporada: Optional[str] = None
+    material: Optional[str] = None
+    rareza: Optional[str] = None
+    cantidad: Optional[int] = None
+
+class CantidadPolvoInvocarDominadosResponse(CantidadPolvoInvocarDominadosBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
 # ============================================
 # SCHEMAS PARA MATERIALES
 # ============================================

@@ -156,6 +156,13 @@ function CalculadoraPolvoEspiritu() {
 
       case 'seleccionados':
         return [...spritsList].sort((a, b) => {
+          const disponibleA = a.estaEnElJuego !== false;
+          const disponibleB = b.estaEnElJuego !== false;
+
+          if (disponibleA !== disponibleB) {
+            return disponibleA ? -1 : 1;
+          }
+
           const seleccionadoA = spritsSeleccionados[a.id] || false;
           const seleccionadoB = spritsSeleccionados[b.id] || false;
           

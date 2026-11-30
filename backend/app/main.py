@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import engine, Base
-from app.routes.sprites import sprits, cantidad_polvo_extraer, cantidad_polvo_invocar, material, nombres_sprites, orden_default, orden_rareza, backup, metodo_subida_nivel
+from app.routes.sprites import sprits, cantidad_polvo_extraer, cantidad_polvo_invocar, cantidad_polvo_invocar_dominados, material, nombres_sprites, orden_default, orden_rareza, backup, metodo_subida_nivel
 from app.routes import droidTycoon
 from app.seed import seed_material_droid_tycoon
 
@@ -34,6 +34,7 @@ app.add_middleware(
 app.include_router(sprits.router)
 app.include_router(cantidad_polvo_extraer.router)
 app.include_router(cantidad_polvo_invocar.router)
+app.include_router(cantidad_polvo_invocar_dominados.router)
 app.include_router(material.router)
 app.include_router(nombres_sprites.router)
 app.include_router(orden_default.router)

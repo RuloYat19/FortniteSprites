@@ -180,11 +180,22 @@ function PolvoEspirituAdmin() {
   const actualizarPolvosEnSprits = async () => {
     setActualizando(true);
     try {
-      const response = await spritsService.actualizarPolvos();
+      const response = await spritsService.actualizarPolvos({
+        solo_extraer: true,
+      });
       
-      const { sprits_actualizados, total_sprits, sprits_con_error, errores } = response.data;
+      const {
+        sprits_actualizados,
+        total_sprits,
+        sprits_sin_configuracion_extraer,
+        sprits_con_error,
+        errores,
+      } = response.data;
       
       let mensaje = `✅ Se actualizaron ${sprits_actualizados} de ${total_sprits} sprits`;
+      if (sprits_sin_configuracion_extraer > 0) {
+        mensaje += `. ${sprits_sin_configuracion_extraer} sin configuración coincidente; se conservaron sus valores actuales`;
+      }
       if (sprits_con_error > 0) {
         mensaje += ` (${sprits_con_error} con errores)`;
       }
@@ -192,7 +203,9 @@ function PolvoEspirituAdmin() {
       mostrarConfirmacion(
         '🔄 Actualización completada',
         mensaje,
-        sprits_con_error > 0 ? 'warning' : 'success'
+        sprits_con_error > 0 || sprits_sin_configuracion_extraer > 0
+          ? 'warning'
+          : 'success'
       );
       
       if (errores && errores.length > 0) {
@@ -750,7 +763,7 @@ function PolvoEspirituAdmin() {
         isOpen={showActualizarConfirmModal}
         onClose={() => setShowActualizarConfirmModal(false)}
         title="⚠️ Confirmar actualización"
-        message={`¿Estás seguro de actualizar los valores de polvo en TODOS los sprits?\n\nEsto recalculará el polvo al extraer de cada sprit según la rareza y nivel.\n\nEsta acción puede tomar unos segundos.`}
+        message={`¿Estás seguro de actualizar el polvo al extraer de los sprits?\n\nSe buscará una coincidencia exacta por temporada, material, rareza y nivel. Los sprits sin configuración coincidente conservarán sus valores actuales.\n\nEsta acción puede tomar unos segundos.`}
         type="warning"
         confirmText="Sí, actualizar"
         onConfirm={actualizarPolvosEnSprits}

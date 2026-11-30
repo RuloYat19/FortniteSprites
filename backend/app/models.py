@@ -48,6 +48,18 @@ class CantidadPolvoEspirituInvocar(Base):
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, onupdate=func.now())
 
+class CantidadPolvoEspirituInvocarDominados(Base):
+    __tablename__ = "cantidadPolvoEspirituInvocarDominados"
+
+    id = Column(Integer, primary_key=True, index=True)
+    numeroOrden = Column(Integer, nullable=False)
+    temporada = Column(String(20), nullable=True)
+    material = Column(String(50), nullable=False)
+    rareza = Column(String(50), nullable=False)
+    cantidad = Column(Integer, nullable=False)
+    created_at = Column(DateTime, server_default=func.now())
+    updated_at = Column(DateTime, onupdate=func.now())
+
 class Material(Base):
     __tablename__ = "material"
     

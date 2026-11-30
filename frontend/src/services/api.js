@@ -18,7 +18,7 @@ export const spritsService = {
   toggleDominado: (id) => api.patch(`/sprits/${id}/dominar`),
   toggleInventario: (id) => api.patch(`/sprits/${id}/inventario`),
   delete: (id) => api.delete(`/sprits/${id}`),
-  actualizarPolvos: () => api.post('/sprits/actualizar-polvos'),
+  actualizarPolvos: (params = {}) => api.post('/sprits/actualizar-polvos', null, { params }),
 };
 
 export const droidesService = {
@@ -144,6 +144,17 @@ export const cantidadPolvoInvocarService = {
   delete: (id) => axios.delete(`${API_URL}/cantidad-polvo-invocar/${id}`),
   getByMaterial: (material) => axios.get(`${API_URL}/cantidad-polvo-invocar/material/${material}`),
   getByRareza: (rareza) => axios.get(`${API_URL}/cantidad-polvo-invocar/rareza/${rareza}`),
+};
+
+export const cantidadPolvoInvocarDominadosService = {
+  getAll: (params = {}) => {
+    const queryString = new URLSearchParams({ limit: 1000, ...params }).toString();
+    return axios.get(`${API_URL}/cantidad-polvo-invocar-dominados/${queryString ? `?${queryString}` : ''}`);
+  },
+  getById: (id) => axios.get(`${API_URL}/cantidad-polvo-invocar-dominados/${id}`),
+  create: (data) => axios.post(`${API_URL}/cantidad-polvo-invocar-dominados/`, data),
+  update: (id, data) => axios.put(`${API_URL}/cantidad-polvo-invocar-dominados/${id}`, data),
+  delete: (id) => axios.delete(`${API_URL}/cantidad-polvo-invocar-dominados/${id}`),
 };
 
 export const materialesService = {

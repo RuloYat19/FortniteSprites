@@ -1,7 +1,9 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import './InicioSprites.css';
 
 function Inicio({ onNavigate }) {
+  const navigate = useNavigate();
   const cards = [
     {
       id: 'administrador',
@@ -37,6 +39,14 @@ function Inicio({ onNavigate }) {
 
   return (
     <div className="inicio-sprites-container">
+      <button
+        type="button"
+        className="inicio-sprites-back"
+        onClick={() => navigate('/')}
+      >
+        ← Volver a Programas
+      </button>
+
       <h1>Sprites de Fortnite</h1>
       
       <div className="inicio-sprites-cards">

@@ -1,11 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { cantidadPolvoInvocarService, materialesService, spritsService } from '../../services/api';
+import {
+  cantidadPolvoInvocarDominadosService,
+  cantidadPolvoInvocarService,
+  materialesService,
+  spritsService,
+} from '../../services/api';
 import './Administrador.css';
 import ConfirmModal from '../ConfirmModal';
 const temporadaActual = import.meta.env.VITE_TEMPORADA_ACTUAL;
 const temporadas = JSON.parse(import.meta.env.VITE_TEMPORADAS || "[]");
 
 function PolvoInvocarAdmin() {
+  const [tabActiva, setTabActiva] = useState('normal');
   const [cantidades, setCantidades] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -58,10 +64,16 @@ function PolvoInvocarAdmin() {
   // 🔵 Estado para datos completos con temporada (para filtros)
   const [materialesConTemporada, setMaterialesConTemporada] = useState([]);
 
+  const obtenerServicioActivo = () => (
+    tabActiva === 'dominados'
+      ? cantidadPolvoInvocarDominadosService
+      : cantidadPolvoInvocarService
+  );
+
   useEffect(() => {
     cargarDatos();
     cargarOpcionesFiltros();
-  }, []);
+  }, [tabActiva]);
 
   // 🔵 Efecto para filtrar opciones de FILTROS según temporada seleccionada en filtros
   useEffect(() => {
@@ -96,7 +108,7 @@ function PolvoInvocarAdmin() {
   const cargarDatos = async () => {
     try {
       setLoading(true);
-      const response = await cantidadPolvoInvocarService.getAll();
+      const response = await obtenerServicioActivo().getAll({ limit: 1000 });
       const dataOrdenada = response.data.sort((a, b) => a.numeroOrden - b.numeroOrden);
       setCantidades(dataOrdenada);
       setError(null);
@@ -125,8 +137,14 @@ function PolvoInvocarAdmin() {
       setOpcionesMaterialesFiltros(todosMateriales);
 
       // Cargar rarezas desde los datos de cantidadPolvoInvocar
-      const cantidadesRes = await cantidadPolvoInvocarService.getAll();
-      const rarezasUnicas = [...new Set(cantidadesRes.data.map(item => item.rareza))];
+      const [cantidadesRes, cantidadesDominadosRes] = await Promise.all([
+        cantidadPolvoInvocarService.getAll({ limit: 1000 }),
+        cantidadPolvoInvocarDominadosService.getAll({ limit: 1000 }),
+      ]);
+      const rarezasUnicas = [...new Set([
+        ...cantidadesRes.data.map(item => item.rareza),
+        ...cantidadesDominadosRes.data.map(item => item.rareza),
+      ])];
       setOpcionesRarezasFiltros(rarezasUnicas);
       
     } catch (err) {
@@ -171,11 +189,26 @@ function PolvoInvocarAdmin() {
   const actualizarPolvosEnSprits = async () => {
     setActualizando(true);
     try {
-      const response = await spritsService.actualizarPolvos();
+      const response = await spritsService.actualizarPolvos({
+        solo_invocar: true,
+        dominados: tabActiva === 'dominados',
+      });
       
-      const { sprits_actualizados, total_sprits, sprits_con_error, errores } = response.data;
+      const {
+        sprits_actualizados,
+        total_sprits,
+        sprits_sin_datos,
+        sprits_con_error,
+        errores,
+      } = response.data;
       
-      let mensaje = `✅ Se actualizaron ${sprits_actualizados} de ${total_sprits} sprits`;
+      const categoria = tabActiva === 'dominados'
+        ? 'sprits dominados'
+        : 'sprits no dominados';
+      let mensaje = `✅ Se actualizaron ${sprits_actualizados} de ${total_sprits} ${categoria}`;
+      if (sprits_sin_datos > 0) {
+        mensaje += `. ${sprits_sin_datos} sin datos coincidentes; se conservaron sus valores actuales`;
+      }
       if (sprits_con_error > 0) {
         mensaje += ` (${sprits_con_error} con errores)`;
       }
@@ -183,7 +216,7 @@ function PolvoInvocarAdmin() {
       mostrarConfirmacion(
         '🔄 Actualización completada',
         mensaje,
-        sprits_con_error > 0 ? 'warning' : 'success'
+        sprits_con_error > 0 || sprits_sin_datos > 0 ? 'warning' : 'success'
       );
       
       if (errores && errores.length > 0) {
@@ -321,10 +354,10 @@ function PolvoInvocarAdmin() {
       };
 
       if (editando) {
-        await cantidadPolvoInvocarService.update(formData.id, data);
+        await obtenerServicioActivo().update(formData.id, data);
         mostrarConfirmacion('✅ Actualizado', 'Registro actualizado correctamente', 'success');
       } else {
-        await cantidadPolvoInvocarService.create(data);
+        await obtenerServicioActivo().create(data);
         mostrarConfirmacion('✅ Creado', 'Registro creado correctamente', 'success');
       }
       
@@ -347,7 +380,7 @@ function PolvoInvocarAdmin() {
     if (!registroAEliminar) return;
 
     try {
-      await cantidadPolvoInvocarService.delete(registroAEliminar.id);
+      await obtenerServicioActivo().delete(registroAEliminar.id);
       setShowDeleteConfirmModal(false);
       setRegistroAEliminar(null);
       mostrarConfirmacion('🗑️ Eliminado', 'Registro eliminado correctamente', 'success');
@@ -412,10 +445,55 @@ function PolvoInvocarAdmin() {
           className="nav-icon-img"
         />
         <span className="titulo">
-          Gestión de Polvo al Invocar
+          {tabActiva === 'dominados'
+            ? 'Gestión de Polvo al Invocar (Dominados)'
+            : 'Gestión de Polvo al Invocar'}
         </span>
-        <p className="admin-subtitle">Cantidad de polvo necesaria para invocar sprits según material y rareza</p>
+        <p className="admin-subtitle">
+          {tabActiva === 'dominados'
+            ? 'Cantidad de polvo para invocar sprits cuando están dominados'
+            : 'Cantidad de polvo necesaria para invocar sprits según material y rareza'}
+        </p>
       </header>
+
+      <div
+        className="admin-tabs"
+        style={{
+          display: 'flex',
+          gap: '4px',
+          marginBottom: '20px',
+          background: 'rgba(15, 52, 96, 0.3)',
+          borderRadius: '12px',
+          padding: '4px',
+        }}
+      >
+        {[
+          { id: 'normal', label: '📌 Polvo al Invocar' },
+          { id: 'dominados', label: '💠 Polvo al Invocar (Dominados)' },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className={`admin-tab ${tabActiva === tab.id ? 'active' : ''}`}
+            onClick={() => setTabActiva(tab.id)}
+            aria-pressed={tabActiva === tab.id}
+            style={{
+              flex: 1,
+              padding: '12px 20px',
+              border: 'none',
+              borderRadius: '8px',
+              background: tabActiva === tab.id ? '#35cf35' : 'transparent',
+              color: tabActiva === tab.id ? '#1a1a2e' : '#aaa',
+              fontWeight: '600',
+              cursor: 'pointer',
+              fontSize: '1rem',
+              transition: 'all 0.3s ease',
+            }}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
       {/* 🔵 FILTROS */}
       <div className="admin-filtros">
@@ -465,7 +543,7 @@ function PolvoInvocarAdmin() {
         </div>
 
         <div className="filtros-group" style={{ gap: '8px' }}>
-          <button 
+          <button
             className="btn-actualizar-sprits"
             onClick={() => setShowActualizarConfirmModal(true)}
             disabled={actualizando}
@@ -741,7 +819,7 @@ function PolvoInvocarAdmin() {
         isOpen={showActualizarConfirmModal}
         onClose={() => setShowActualizarConfirmModal(false)}
         title="⚠️ Confirmar actualización"
-        message={`¿Estás seguro de actualizar los valores de polvo en TODOS los sprits?\n\nEsto recalculará el polvo al invocar de cada sprit según su material y rareza.\n\nEsta acción puede tomar unos segundos.`}
+        message={`¿Estás seguro de actualizar el polvo al invocar de los sprits ${tabActiva === 'dominados' ? 'que ya fueron dominados' : 'que aún no han sido dominados'}?\n\nSe usará la temporada, el material y la rareza para buscar una coincidencia. Los sprits sin datos coincidentes conservarán su valor actual.\n\nEsta acción puede tomar unos segundos.`}
         type="warning"
         confirmText="Sí, actualizar"
         onConfirm={actualizarPolvosEnSprits}

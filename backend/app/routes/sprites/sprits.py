@@ -126,28 +126,62 @@ def toggle_inventario(sprit_id: int, db: Session = Depends(get_db)):
 
 @router.post("/actualizar-polvos", response_model=dict)
 def actualizar_polvos_sprits(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    solo_invocar: bool = Query(False),
+    dominados: bool = Query(False),
+    solo_extraer: bool = Query(False),
 ):
+    if solo_invocar and solo_extraer:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se pueden solicitar los modos solo_invocar y solo_extraer a la vez",
+        )
+
     try:
-        # Obtener todas las configuraciones de polvo al extraer
-        configs_extraer = db.query(models.CantidadPolvoEspirituExtraer).all()
-        mapa_extraer = {}
-        for config in configs_extraer:
-            # 🔵 INCLUIR MATERIAL en la clave
-            clave = f"{config.temporada}-{config.material}-{config.rareza}-{config.nivelEspiritu}"
-            mapa_extraer[clave] = config.cantidad
+        configs_extraer = (
+            db.query(models.CantidadPolvoEspirituExtraer).all()
+            if not solo_invocar
+            else []
+        )
+        mapa_extraer = {
+            (
+                config.temporada,
+                config.material,
+                config.rareza,
+                config.nivelEspiritu,
+            ): config.cantidad
+            for config in configs_extraer
+        }
         
-        # Obtener todas las configuraciones de polvo al invocar
-        configs_invocar = db.query(models.CantidadPolvoEspirituInvocar).all()
-        mapa_invocar = {}
-        for config in configs_invocar:
-            clave = f"{config.temporada}-{config.material}-{config.rareza}"
-            mapa_invocar[clave] = config.cantidad
-        
-        # Obtener todos los sprits
+        configs_invocar = (
+            db.query(models.CantidadPolvoEspirituInvocar).all()
+            if not solo_extraer
+            else []
+        )
+        configs_invocar_dominados = (
+            db.query(models.CantidadPolvoEspirituInvocarDominados).all()
+            if not solo_extraer
+            else []
+        )
+        mapa_invocar = {
+            (config.temporada, config.material, config.rareza): config.cantidad
+            for config in configs_invocar
+        }
+        mapa_invocar_dominados = {
+            (config.temporada, config.material, config.rareza): config.cantidad
+            for config in configs_invocar_dominados
+        }
+
         sprits = db.query(models.Sprit).all()
-        
+        if solo_invocar:
+            sprits = [
+                sprit for sprit in sprits
+                if bool(sprit.yaFueDominado) == dominados
+            ]
+
         sprits_actualizados = 0
+        sprits_sin_datos = 0
+        sprits_sin_configuracion_extraer = 0
         sprits_con_error = 0
         errores = []
         
@@ -155,23 +189,52 @@ def actualizar_polvos_sprits(
             try:
                 actualizado = False
                 
-                # 🔵 Calcular polvo al extraer (incluyendo material)
-                if sprit.material and sprit.rareza and sprit.nivelEspiritu and sprit.temporada:
-                    clave_extraer = f"{sprit.temporada}-{sprit.material}-{sprit.rareza}-{sprit.nivelEspiritu}"
+                if (
+                    not solo_invocar
+                    and sprit.material
+                    and sprit.rareza
+                    and sprit.nivelEspiritu
+                    and sprit.temporada
+                ):
+                    clave_extraer = (
+                        sprit.temporada,
+                        sprit.material,
+                        sprit.rareza,
+                        sprit.nivelEspiritu,
+                    )
                     if clave_extraer in mapa_extraer:
                         nuevo_polvo = mapa_extraer[clave_extraer]
                         if sprit.polvoAlExtraer != nuevo_polvo:
                             sprit.polvoAlExtraer = nuevo_polvo
                             actualizado = True
+                    else:
+                        sprits_sin_configuracion_extraer += 1
+                elif not solo_invocar:
+                    sprits_sin_configuracion_extraer += 1
                 
-                # Calcular polvo al invocar (incluyendo temporada)
-                if sprit.material and sprit.rareza and sprit.temporada:
-                    clave_invocar = f"{sprit.temporada}-{sprit.material}-{sprit.rareza}"
-                    if clave_invocar in mapa_invocar:
-                        nuevo_polvo = mapa_invocar[clave_invocar]
+                if not solo_extraer:
+                    mapa_invocar_sprit = (
+                        mapa_invocar_dominados
+                        if sprit.yaFueDominado
+                        else mapa_invocar
+                    )
+                    clave_invocar = (
+                        sprit.temporada,
+                        sprit.material,
+                        sprit.rareza,
+                    )
+                    if (
+                        sprit.temporada is not None
+                        and sprit.material
+                        and sprit.rareza
+                        and clave_invocar in mapa_invocar_sprit
+                    ):
+                        nuevo_polvo = mapa_invocar_sprit[clave_invocar]
                         if sprit.polvoAlInvocar != nuevo_polvo:
                             sprit.polvoAlInvocar = nuevo_polvo
                             actualizado = True
+                    else:
+                        sprits_sin_datos += 1
                 
                 if actualizado:
                     sprits_actualizados += 1
@@ -187,6 +250,8 @@ def actualizar_polvos_sprits(
             "mensaje": f"Actualización completada",
             "sprits_actualizados": sprits_actualizados,
             "total_sprits": len(sprits),
+            "sprits_sin_datos": sprits_sin_datos,
+            "sprits_sin_configuracion_extraer": sprits_sin_configuracion_extraer,
             "sprits_con_error": sprits_con_error,
             "errores": errores if errores else None
         }

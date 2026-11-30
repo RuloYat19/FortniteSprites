@@ -1,9 +1,7 @@
 ## Cosas por Añadir al Programa
 ### Cosas que Editar
-- En el filtro Seleccionados que los No disponibles estén hasta abajo -> Calculadora
 
 ### Cosas Nuevas para Añadir
-- Nuevo sistema de polvo al extraer e invocar cuando son dominados -> Administrador e Inventario Sprites
 
 ### Cosas para Testear
 

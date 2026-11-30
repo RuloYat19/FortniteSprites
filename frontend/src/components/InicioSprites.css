@@ -4,6 +4,22 @@
   padding: 20px;
 }
 
+.inicio-sprites-back {
+  margin-bottom: 18px;
+  padding: 9px 14px;
+  border: 1px solid #0f3460;
+  border-radius: 8px;
+  background: #16213e;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+}
+
+.inicio-sprites-back:hover {
+  border-color: #35cf35;
+  color: #35cf35;
+}
+
 .inicio-sprites-container h1 {
   text-align: center;
   color: #35cf35;
