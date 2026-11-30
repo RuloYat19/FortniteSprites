@@ -50,6 +50,29 @@
   opacity: 0.6;
 }
 
+.informacion-renacimiento-cycle-filter {
+  display: grid;
+  min-width: 150px;
+  gap: 5px;
+  color: #bbc3d2;
+  font-size: 0.82rem;
+}
+
+.informacion-renacimiento-cycle-filter select {
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid #315078;
+  border-radius: 7px;
+  outline: 0;
+  background: #1a1a2e;
+  color: #fff;
+  font: inherit;
+}
+
+.informacion-renacimiento-cycle-filter select:focus {
+  border-color: #35cf35;
+}
+
 .droidex-modal > label:not(.droidex-checkbox) textarea {
   min-height: 120px;
   padding: 9px 12px;
@@ -69,6 +92,186 @@
 .droidex-modal > label:not(.droidex-checkbox) input[readonly] {
   color: #9aa3b5;
   cursor: default;
+}
+
+.informacion-renacimiento-list {
+  display: grid;
+  gap: 10px;
+}
+
+.informacion-renacimiento-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.65fr) minmax(0, 2fr) minmax(180px, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 1px solid #0f3460;
+  border-radius: 12px;
+  background: rgba(15, 52, 96, 0.24);
+}
+
+.informacion-renacimiento-cost {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  color: #ffca55;
+  text-align: center;
+}
+
+.informacion-renacimiento-cost strong {
+  color: #fff;
+  font-size: 1.15rem;
+}
+
+.informacion-renacimiento-droides {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.informacion-renacimiento-droid {
+  min-width: 0;
+}
+
+.informacion-renacimiento-image {
+  position: relative;
+  display: grid;
+  min-width: 58px;
+  min-height: 58px;
+  place-items: center;
+}
+
+.informacion-renacimiento-image > span[aria-hidden="true"] {
+  font-size: 1.8rem;
+}
+
+.informacion-renacimiento-sale-ribbon {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: -17px;
+  width: 68px;
+  padding: 2px 0;
+  transform: rotate(-40deg);
+  background: #d93025;
+  color: #fff;
+  font-size: 0.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.informacion-renacimiento-material {
+  color: #35cf35 !important;
+  font-size: 0.7rem !important;
+}
+
+.informacion-renacimiento-rewards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.informacion-renacimiento-reward {
+  display: grid;
+  gap: 3px;
+  text-align: right;
+}
+
+.informacion-renacimiento-reward small {
+  color: #9aa3b5;
+  font-size: 0.7rem;
+}
+
+.informacion-renacimiento-reward strong {
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.informacion-renacimiento-form-droides {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.informacion-renacimiento-credit-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  gap: 12px;
+}
+
+.informacion-renacimiento-credit-field {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: #bbc3d2;
+  font-size: 0.88rem;
+}
+
+.informacion-renacimiento-credit-field input,
+.informacion-renacimiento-credit-field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid #315078;
+  border-radius: 7px;
+  outline: 0;
+  background: #1a1a2e;
+  color: #fff;
+  font: inherit;
+}
+
+.informacion-renacimiento-credit-field input:focus,
+.informacion-renacimiento-credit-field select:focus {
+  border-color: #35cf35;
+}
+
+.informacion-renacimiento-form-droide {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #315078;
+  border-radius: 8px;
+}
+
+.informacion-renacimiento-form-droide legend {
+  padding: 0 5px;
+  color: #ffca55;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.informacion-renacimiento-form-droide .combobox-filtrable {
+  min-width: 0;
+}
+
+.informacion-renacimiento-form-droide .combobox-filtrable-label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: #bbc3d2;
+  font-size: 0.82rem;
+}
+
+.informacion-renacimiento-form-droide .combobox-filtrable input {
+  min-height: 42px;
+  padding: 9px 10px;
+  border: 1px solid #315078;
+  border-radius: 7px;
+  outline: 0;
+  background: #1a1a2e;
+  color: #fff;
+  font: inherit;
+}
+
+.informacion-renacimiento-form-droide .droidex-checkbox {
+  font-size: 0.82rem;
 }
 
 .informacion-mover-summary {
@@ -272,12 +475,52 @@
     padding: 10px 6px;
     font-size: 0.82rem;
   }
+
+  .informacion-renacimiento-row {
+    grid-template-columns: 60px minmax(0, 1fr) 24px minmax(92px, 0.55fr);
+    gap: 7px;
+    padding: 12px 8px;
+  }
+
+  .informacion-renacimiento-cost {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .informacion-renacimiento-droides {
+    grid-column: 2 / 5;
+    grid-row: 1;
+    gap: 4px;
+  }
+
+  .informacion-renacimiento-rewards {
+    grid-column: 2 / 5;
+    grid-row: 2;
+  }
+
+  .informacion-renacimiento-form-droides {
+    grid-template-columns: 1fr;
+  }
+
+  .informacion-renacimiento-form-droide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .informacion-renacimiento-form-droide legend,
+  .informacion-renacimiento-form-droide .droidex-checkbox {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 580px) {
   .informacion-fusion-controls {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .informacion-renacimiento-cycle-filter {
+    width: 100%;
   }
 
   .informacion-fusion-add-button {
@@ -309,5 +552,37 @@
   .informacion-fusion-droid-image img {
     width: 34px;
     height: 34px;
+  }
+
+  .informacion-renacimiento-row {
+    grid-template-columns: 50px minmax(0, 1fr);
+  }
+
+  .informacion-renacimiento-cost {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .informacion-renacimiento-droides {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .informacion-renacimiento-rewards {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .informacion-renacimiento-reward small {
+    font-size: 0.62rem;
+  }
+
+  .informacion-renacimiento-credit-inputs {
+    grid-template-columns: minmax(0, 1fr) 105px;
+    gap: 8px;
+  }
+
+  .informacion-renacimiento-form-droide {
+    grid-template-columns: 1fr;
   }
 }

@@ -1,9 +1,30 @@
 import { useEffect, useMemo, useState } from 'react';
 import ConfirmModal from '../ConfirmModal';
+import ComboboxFiltrable from '../DroidTycoon/ComboboxFiltrable';
+import {
+  materialDroidTycoonService,
+  nombresDroidesService,
+  rarezasDroidesService,
+} from '../../services/api';
 import './AdministradorDroidTycoon.css';
 
 function ordenarRegistros(registros) {
   return [...registros].sort((a, b) => a.numeroOrden - b.numeroOrden);
+}
+
+function normalizarEtiqueta(valor) {
+  return String(valor ?? '').trim().toLocaleLowerCase('es');
+}
+
+function obtenerEtiquetaRareza(nombre) {
+  const etiquetas = {
+    común: 'CMN',
+    raro: 'RARE',
+    épico: 'EPIC',
+    legendario: 'LEGEND',
+    mítico: 'MYTHIC',
+  };
+  return etiquetas[normalizarEtiqueta(nombre)] ?? nombre;
 }
 
 function crearFormularioVacio(campos, numeroOrden = '') {
@@ -17,10 +38,15 @@ function crearFormularioVacio(campos, numeroOrden = '') {
 
 function CatalogoDroidTycoonAdmin({ configuracion }) {
   const [registros, setRegistros] = useState([]);
+  const [materialesChips, setMaterialesChips] = useState([]);
+  const [rarezasChips, setRarezasChips] = useState([]);
+  const [nombresDroides, setNombresDroides] = useState([]);
+  const [rarezasDroides, setRarezasDroides] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [mensaje, setMensaje] = useState(null);
   const [busqueda, setBusqueda] = useState('');
+  const [vistaChips, setVistaChips] = useState('administrador');
   const [modalAbierto, setModalAbierto] = useState(false);
   const [registroEditado, setRegistroEditado] = useState(null);
   const [formulario, setFormulario] = useState(() => crearFormularioVacio(configuracion.campos));
@@ -30,7 +56,7 @@ function CatalogoDroidTycoonAdmin({ configuracion }) {
   const [cantidadMovimiento, setCantidadMovimiento] = useState('1');
   const [moviendo, setMoviendo] = useState(false);
   const [errorMovimiento, setErrorMovimiento] = useState('');
-  const permiteReordenar = configuracion.key === 'nombres';
+  const permiteReordenar = ['nombres', 'creditos'].includes(configuracion.key);
 
   const cargarRegistros = async () => {
     setCargando(true);
@@ -50,10 +76,42 @@ function CatalogoDroidTycoonAdmin({ configuracion }) {
   useEffect(() => {
     let componenteActivo = true;
 
-    configuracion.servicio.getAll()
-      .then((response) => {
-        if (componenteActivo) setRegistros(ordenarRegistros(response.data));
-      })
+    let cargarCatalogo;
+    if (configuracion.key === 'chips') {
+      cargarCatalogo = Promise.all([
+        configuracion.servicio.getAll(),
+        materialDroidTycoonService.getAll(),
+        rarezasDroidesService.getAll(),
+      ]).then(([registrosResponse, materialesResponse, rarezasResponse]) => {
+        if (!componenteActivo) return;
+        setRegistros(ordenarRegistros(registrosResponse.data));
+        setMaterialesChips(ordenarRegistros(materialesResponse.data));
+        setRarezasChips(ordenarRegistros(rarezasResponse.data));
+      });
+    } else if (configuracion.key === 'creditos' || configuracion.key === 'kyber') {
+      const servicioOpciones = configuracion.key === 'creditos'
+        ? nombresDroidesService
+        : rarezasDroidesService;
+      cargarCatalogo = Promise.all([
+        configuracion.servicio.getAll(),
+        servicioOpciones.getAll(),
+      ]).then(([registrosResponse, opcionesResponse]) => {
+        if (!componenteActivo) return;
+        setRegistros(ordenarRegistros(registrosResponse.data));
+        if (configuracion.key === 'creditos') {
+          setNombresDroides(ordenarRegistros(opcionesResponse.data));
+        } else {
+          setRarezasDroides(ordenarRegistros(opcionesResponse.data));
+        }
+      });
+    } else {
+      cargarCatalogo = configuracion.servicio.getAll()
+        .then((response) => {
+          if (componenteActivo) setRegistros(ordenarRegistros(response.data));
+        });
+    }
+
+    cargarCatalogo
       .catch((requestError) => {
         console.error(`Error al cargar ${configuracion.titulo}:`, requestError);
         if (componenteActivo) {
@@ -69,6 +127,24 @@ function CatalogoDroidTycoonAdmin({ configuracion }) {
     };
   }, [configuracion]);
 
+  const opcionesNombresDroides = useMemo(
+    () => nombresDroides.map((droide) => ({
+      id: `nombre-droide-${droide.id}`,
+      value: droide.nombre,
+      label: droide.nombre,
+    })),
+    [nombresDroides],
+  );
+
+  const opcionesRarezasDroides = useMemo(
+    () => rarezasDroides.map((rareza) => ({
+      id: `rareza-droide-${rareza.id}`,
+      value: rareza.nombre,
+      label: rareza.nombre,
+    })),
+    [rarezasDroides],
+  );
+
   const registrosFiltrados = useMemo(() => {
     const texto = busqueda.trim().toLocaleLowerCase('es');
     if (!texto) return registros;
@@ -78,6 +154,51 @@ function CatalogoDroidTycoonAdmin({ configuracion }) {
     )));
   }, [busqueda, configuracion.campos, registros]);
 
+  const materialesMatriz = useMemo(() => {
+    const materiales = [...materialesChips];
+    registros.forEach((registro) => {
+      if (!materiales.some((material) => (
+        normalizarEtiqueta(material.material) === normalizarEtiqueta(registro.material)
+      ))) {
+        materiales.push({
+          id: `material-existente-${registro.material}`,
+          numeroOrden: Number.MAX_SAFE_INTEGER,
+          material: registro.material,
+        });
+      }
+    });
+    const texto = busqueda.trim();
+    return ordenarRegistros(materiales)
+      .filter((material) => !texto || normalizarEtiqueta(material.material).includes(
+        normalizarEtiqueta(texto),
+      ));
+  }, [busqueda, materialesChips, registros]);
+
+  const rarezasMatriz = useMemo(() => {
+    const rarezas = rarezasChips.filter((rareza) => (
+      normalizarEtiqueta(rareza.nombre) !== 'icónico'
+      || registros.some((registro) => (
+        normalizarEtiqueta(registro.rareza) === normalizarEtiqueta(rareza.nombre)
+      ))
+    ));
+    registros.forEach((registro) => {
+      if (!rarezas.some((rareza) => (
+        normalizarEtiqueta(rareza.nombre) === normalizarEtiqueta(registro.rareza)
+      ))) {
+        rarezas.push({
+          id: `rareza-existente-${registro.rareza}`,
+          numeroOrden: Number.MAX_SAFE_INTEGER,
+          nombre: registro.rareza,
+        });
+      }
+    });
+    const texto = busqueda.trim();
+    return ordenarRegistros(rarezas)
+      .filter((rareza) => !texto || normalizarEtiqueta(rareza.nombre).includes(
+        normalizarEtiqueta(texto),
+      ));
+  }, [busqueda, rarezasChips, registros]);
+
   const abrirCrear = () => {
     const siguienteOrden = registros.reduce(
       (maximo, registro) => Math.max(maximo, registro.numeroOrden || 0),
@@ -85,6 +206,28 @@ function CatalogoDroidTycoonAdmin({ configuracion }) {
     ) + 1;
     setRegistroEditado(null);
     setFormulario(crearFormularioVacio(configuracion.campos, siguienteOrden));
+    setMensaje(null);
+    setModalAbierto(true);
+  };
+
+  const abrirCrearChip = (material, rareza) => {
+    const siguienteOrden = registros.reduce(
+      (maximo, registro) => Math.max(maximo, registro.numeroOrden || 0),
+      0,
+    ) + 1;
+    setRegistroEditado(null);
+    setFormulario(Object.fromEntries(
+      configuracion.campos.map((campo) => [
+        campo.key,
+        campo.key === 'numeroOrden'
+          ? String(siguienteOrden)
+          : campo.key === 'material'
+            ? material
+            : campo.key === 'rareza'
+              ? rareza
+              : '',
+      ]),
+    ));
     setMensaje(null);
     setModalAbierto(true);
   };
@@ -116,6 +259,23 @@ function CatalogoDroidTycoonAdmin({ configuracion }) {
 
   const guardarRegistro = async (event) => {
     event.preventDefault();
+
+    const campoSeleccionado = configuracion.key === 'creditos'
+      ? 'nombreDroide'
+      : configuracion.key === 'kyber'
+        ? 'rareza'
+        : null;
+    if (
+      campoSeleccionado
+      && !formulario[campoSeleccionado]?.trim()
+    ) {
+      setMensaje({
+        texto: 'Selecciona un valor de la lista antes de guardar.',
+        error: true,
+      });
+      return;
+    }
+
     setGuardando(true);
     setMensaje(null);
 
@@ -202,7 +362,7 @@ function CatalogoDroidTycoonAdmin({ configuracion }) {
       (item) => item.id === movimientoPendiente.registro.id,
     );
     if (posicionActual < 0) {
-      setErrorMovimiento('No se encontró el nombre que deseas mover. Cierra y vuelve a intentarlo.');
+      setErrorMovimiento('No se encontró el registro que deseas mover. Cierra y vuelve a intentarlo.');
       return;
     }
 
@@ -263,6 +423,25 @@ function CatalogoDroidTycoonAdmin({ configuracion }) {
     .filter(Boolean)
     .join(' - ');
 
+  const obtenerOpcionesFormulario = (campo) => {
+    const opciones = campo.key === 'nombreDroide' && configuracion.key === 'creditos'
+      ? opcionesNombresDroides
+      : campo.key === 'rareza' && configuracion.key === 'kyber'
+        ? opcionesRarezasDroides
+        : null;
+
+    if (!opciones) return null;
+
+    const valorActual = formulario[campo.key];
+    return valorActual && !opciones.some((opcion) => opcion.value === valorActual)
+      ? [...opciones, {
+        id: `valor-actual-${campo.key}-${valorActual}`,
+        value: valorActual,
+        label: valorActual,
+      }]
+      : opciones;
+  };
+
   return (
     <main className="admin-main droid-admin-main">
       <header className="admin-header">
@@ -272,18 +451,38 @@ function CatalogoDroidTycoonAdmin({ configuracion }) {
 
       <section className="admin-filtros">
         <div className="filtros-group">
-          <input
-            type="search"
-            className="filtro-select"
-            placeholder={`Buscar ${configuracion.titulo.toLowerCase()}...`}
-            value={busqueda}
-            onChange={(event) => setBusqueda(event.target.value)}
-            aria-label={`Buscar ${configuracion.titulo}`}
-          />
+          {configuracion.key === 'chips' && (
+            <label className="droid-admin-view-filter">
+              <select
+                className="filtro-select"
+                value={vistaChips}
+                onChange={(event) => {
+                  setVistaChips(event.target.value);
+                  if (event.target.value === 'datos') setBusqueda('');
+                }}
+                aria-label="Vista de Chips al Vender a X Droide"
+              >
+                <option value="administrador">Vista Administrador</option>
+                <option value="datos">Vista de Datos</option>
+              </select>
+            </label>
+          )}
+          {configuracion.key !== 'chips' && (
+            <input
+              type="search"
+              className="filtro-select"
+              placeholder={`Buscar ${configuracion.titulo.toLowerCase()}...`}
+              value={busqueda}
+              onChange={(event) => setBusqueda(event.target.value)}
+              aria-label={`Buscar ${configuracion.titulo}`}
+            />
+          )}
         </div>
-        <button type="button" className="btn-agregar-admin" onClick={abrirCrear}>
-          ➕ Agregar {configuracion.singular}
-        </button>
+        {configuracion.key !== 'chips' && (
+          <button type="button" className="btn-agregar-admin" onClick={abrirCrear}>
+            ➕ Agregar {configuracion.singular}
+          </button>
+        )}
       </section>
 
       {mensaje && (
@@ -316,6 +515,87 @@ function CatalogoDroidTycoonAdmin({ configuracion }) {
         <div className="droid-admin-state droid-admin-error" role="alert">
           <span>{error}</span>
           <button type="button" onClick={cargarRegistros}>Reintentar</button>
+        </div>
+      ) : configuracion.key === 'chips' ? (
+        <div className="admin-table-container chips-matrix-container">
+          <table className="admin-table chips-matrix">
+            <thead>
+              <tr>
+                <th>Material</th>
+                {rarezasMatriz.map((rareza) => (
+                  <th key={rareza.id}>{obtenerEtiquetaRareza(rareza.nombre)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {materialesMatriz.length === 0 || rarezasMatriz.length === 0 ? (
+                <tr>
+                  <td colSpan={Math.max(1, rarezasMatriz.length + 1)} className="no-data">
+                    No hay materiales o rarezas que coincidan con la búsqueda.
+                  </td>
+                </tr>
+              ) : materialesMatriz.map((material) => (
+                <tr key={material.id}>
+                  <th scope="row">{material.material}</th>
+                  {rarezasMatriz.map((rareza) => {
+                    const registrosCelda = registros.filter((registro) => (
+                      normalizarEtiqueta(registro.material) === normalizarEtiqueta(material.material)
+                      && normalizarEtiqueta(registro.rareza) === normalizarEtiqueta(rareza.nombre)
+                    ));
+
+                    return (
+                      <td key={`${material.id}-${rareza.id}`}>
+                        {registrosCelda.length > 0 ? (
+                          vistaChips === 'datos' ? (
+                            <span className="chips-matrix-values">
+                              {registrosCelda.map((registro) => registro.cantidad).join(', ')}
+                            </span>
+                          ) : (
+                            <div className="chips-matrix-cell-entries">
+                              {registrosCelda.map((registro) => (
+                                <div className="chips-matrix-cell-entry" key={registro.id}>
+                                  <button
+                                    type="button"
+                                    className="chips-matrix-edit"
+                                    onClick={() => abrirEditar(registro)}
+                                    aria-label={`Editar ${material.material}, rareza ${rareza.nombre}, ${registro.cantidad} chips`}
+                                    title="Editar cantidad"
+                                  >
+                                    {registro.cantidad} <span aria-hidden="true">✏️</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="chips-matrix-delete"
+                                    onClick={() => setRegistroAEliminar(registro)}
+                                    aria-label={`Eliminar ${material.material}, rareza ${rareza.nombre}`}
+                                    title="Eliminar registro"
+                                  >
+                                    🗑️
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )
+                        ) : vistaChips === 'datos' ? (
+                          <span className="chips-matrix-empty" aria-label="Sin datos">—</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="chips-matrix-add"
+                            onClick={() => abrirCrearChip(material.material, rareza.nombre)}
+                            aria-label={`Agregar chips para ${material.material}, rareza ${rareza.nombre}`}
+                            title="Agregar cantidad"
+                          >
+                            +
+                          </button>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       ) : (
         <div className="admin-table-container">
@@ -413,22 +693,42 @@ function CatalogoDroidTycoonAdmin({ configuracion }) {
             <form onSubmit={guardarRegistro}>
               <div className="modal-body">
                 <div className="admin-form">
-                  {configuracion.campos.map((campo) => (
-                    <div className="form-group" key={campo.key}>
-                      <label htmlFor={`droid-admin-${campo.key}`}>{campo.label} *</label>
-                      <input
-                        id={`droid-admin-${campo.key}`}
-                        type={campo.type || 'text'}
-                        name={campo.key}
-                        value={formulario[campo.key] ?? ''}
-                        onChange={cambiarCampo}
-                        min={campo.min ?? (campo.type === 'number' ? 0 : undefined)}
-                        step={campo.type === 'number' ? 1 : undefined}
-                        maxLength={campo.maxLength}
-                        required
-                      />
-                    </div>
-                  ))}
+                  {configuracion.campos.map((campo) => {
+                    const opciones = obtenerOpcionesFormulario(campo);
+                    return (
+                      <div className="form-group" key={campo.key}>
+                        {opciones ? (
+                          <ComboboxFiltrable
+                            id={`droid-admin-${campo.key}`}
+                            label={`${campo.label} *`}
+                            value={formulario[campo.key] ?? ''}
+                            options={opciones}
+                            onChange={(opcion) => {
+                              setFormulario((actual) => ({
+                                ...actual,
+                                [campo.key]: opcion?.value ?? '',
+                              }));
+                            }}
+                          />
+                        ) : (
+                          <>
+                            <label htmlFor={`droid-admin-${campo.key}`}>{campo.label} *</label>
+                            <input
+                              id={`droid-admin-${campo.key}`}
+                              type={campo.type || 'text'}
+                              name={campo.key}
+                              value={formulario[campo.key] ?? ''}
+                              onChange={cambiarCampo}
+                              min={campo.min ?? (campo.type === 'number' ? 0 : undefined)}
+                              step={campo.type === 'number' ? 1 : undefined}
+                              maxLength={campo.maxLength}
+                              required
+                            />
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
               <div className="modal-footer">
@@ -472,7 +772,7 @@ function CatalogoDroidTycoonAdmin({ configuracion }) {
             </div>
             <div className="modal-body">
               <p className="droid-admin-move-summary">
-                Nombre seleccionado: <strong>{obtenerNombreRegistro(movimientoPendiente.registro)}</strong>
+                Registro seleccionado: <strong>{obtenerNombreRegistro(movimientoPendiente.registro)}</strong>
                 {' '}(orden actual: {movimientoPendiente.registro.numeroOrden})
               </p>
               <div className="admin-form">

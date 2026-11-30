@@ -109,6 +109,35 @@ END
 GO
 
 -- ================================================
+-- TABLA: Cantidad de Polvo de Espíritu al Invocar al estar Dominados
+-- ================================================
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'cantidadPolvoEspirituInvocarDominados')
+BEGIN
+    CREATE TABLE cantidadPolvoEspirituInvocarDominados (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        numeroOrden INT NOT NULL,
+        temporada VARCHAR(20) NULL,
+        material VARCHAR(50) NOT NULL,
+        rareza VARCHAR(50) NOT NULL,
+        cantidad INT NOT NULL,
+        created_at DATETIME DEFAULT GETDATE(),
+        updated_at DATETIME NULL
+    );
+    
+    CREATE INDEX idx_cantidadPolvoEspirituInvocarDominados_material ON cantidadPolvoEspirituInvocarDominados(material);
+    CREATE INDEX idx_cantidadPolvoEspirituInvocarDominados_rareza ON cantidadPolvoEspirituInvocarDominados(rareza);
+    CREATE INDEX idx_cantidadPolvoEspirituInvocarDominados_cantidad ON cantidadPolvoEspirituInvocarDominados(cantidad);
+    CREATE INDEX idx_cantidadPolvoEspirituInvocarDominados_temporada ON cantidadPolvoEspirituInvocarDominados(temporada);
+    
+    PRINT '✅ Tabla cantidadPolvoEspirituInvocarDominados creada';
+END
+ELSE
+BEGIN
+    PRINT '⚠️ Tabla cantidadPolvoEspirituInvocarDominados ya existe';
+END
+GO
+
+-- ================================================
 -- TABLA: Material
 -- ================================================
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'material')
@@ -472,7 +501,7 @@ BEGIN
         id INT IDENTITY(1,1) PRIMARY KEY,
         ciclo INT NOT NULL,
         numeroOrden INT NOT NULL,
-        cantidadCreditos INT NOT NULL,
+        cantidadCreditos VARCHAR(50) NOT NULL,
         droide1 VARCHAR(50) NOT NULL,
         material1 VARCHAR(50) NOT NULL,
         sePuedeVenderDroide1 BIT DEFAULT 0,
@@ -502,6 +531,20 @@ END
 ELSE
 BEGIN
     PRINT '⚠️ Tabla renacimiento ya existe';
+END
+GO
+
+IF EXISTS (
+    SELECT 1
+    FROM sys.columns
+    WHERE object_id = OBJECT_ID('renacimiento')
+      AND name = 'cantidadCreditos'
+      AND (TYPE_NAME(user_type_id) <> 'varchar' OR max_length <> 50)
+)
+BEGIN
+    ALTER TABLE renacimiento
+    ALTER COLUMN cantidadCreditos VARCHAR(50) NOT NULL;
+    PRINT '✅ renacimiento.cantidadCreditos actualizado a VARCHAR(50)';
 END
 GO
 

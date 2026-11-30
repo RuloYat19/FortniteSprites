@@ -1,12 +1,58 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { droidesService, fusionesService, reglasFusionService } from '../../services/api';
+import {
+  droidesService,
+  fusionesService,
+  materialDroidTycoonService,
+  reglasFusionService,
+  renacimientosService,
+} from '../../services/api';
 import ComboboxFiltrable from './ComboboxFiltrable';
 import ConfirmModal from '../ConfirmModal';
 import './Droidex.css';
 import './InformacionDroidTycoon.css';
 
 const TAMANO_PAGINA = 1000;
+const UNIDADES_CREDITOS = ['K', 'M', 'B', 'T', 'Qa'];
+
+function separarCantidadCreditos(valor) {
+  const texto = String(valor ?? '').trim();
+  const unidad = UNIDADES_CREDITOS.find((opcion) => (
+    texto.toLocaleLowerCase('es').endsWith(opcion.toLocaleLowerCase('es'))
+  ));
+
+  return unidad
+    ? { cantidad: texto.slice(0, -unidad.length).trim(), unidad }
+    : { cantidad: texto, unidad: '' };
+}
+
+function formatearCantidadCreditos(valor) {
+  const texto = String(valor ?? '').trim();
+  const { cantidad, unidad } = separarCantidadCreditos(texto);
+  if (unidad) return `${cantidad}${unidad}`;
+
+  let cantidadNumerica = Number(texto);
+  if (!texto || !Number.isFinite(cantidadNumerica)) return texto;
+
+  let indiceUnidad = -1;
+  while (Math.abs(cantidadNumerica) >= 1000 && indiceUnidad < UNIDADES_CREDITOS.length - 1) {
+    cantidadNumerica /= 1000;
+    indiceUnidad += 1;
+  }
+
+  if (indiceUnidad < 0) return texto;
+
+  cantidadNumerica = Number(cantidadNumerica.toFixed(2));
+  if (
+    Math.abs(cantidadNumerica) >= 1000
+    && indiceUnidad < UNIDADES_CREDITOS.length - 1
+  ) {
+    cantidadNumerica /= 1000;
+    indiceUnidad += 1;
+  }
+
+  return `${cantidadNumerica}${UNIDADES_CREDITOS[indiceUnidad]}`;
+}
 
 async function cargarTodosLosRegistros(servicio) {
   const registros = [];
@@ -31,23 +77,27 @@ function obtenerUrlImagen(ruta) {
   return `/${ruta.replace(/^\.?\//, '')}`;
 }
 
-function ImagenDroide({ droide, nombre }) {
+function ImagenDroide({ droide, nombre, material, puedeVender = false }) {
   const [imagenFallida, setImagenFallida] = useState(false);
   const url = obtenerUrlImagen(droide?.nombreArchivoImagen);
 
   return (
-    <span className="informacion-fusion-droid-image">
-      {url && !imagenFallida ? (
-        <img
-          src={url}
-          alt={nombre}
-          loading="lazy"
-          onError={() => setImagenFallida(true)}
-        />
-      ) : (
-        <span aria-hidden="true">🤖</span>
-      )}
+    <span className={`informacion-fusion-droid-image${material ? ' informacion-renacimiento-droid' : ''}`}>
+      <span className="informacion-renacimiento-image">
+        {puedeVender && <span className="informacion-renacimiento-sale-ribbon">Vendalo</span>}
+        {url && !imagenFallida ? (
+          <img
+            src={url}
+            alt={nombre}
+            loading="lazy"
+            onError={() => setImagenFallida(true)}
+          />
+        ) : (
+          <span aria-hidden="true">🤖</span>
+        )}
+      </span>
       <small>{nombre}</small>
+      {material && <small className="informacion-renacimiento-material">{material}</small>}
     </span>
   );
 }
@@ -58,6 +108,9 @@ function InformacionDroidTycoon() {
   const [vistaFusion, setVistaFusion] = useState('recetas');
   const [fusiones, setFusiones] = useState([]);
   const [reglas, setReglas] = useState([]);
+  const [renacimientos, setRenacimientos] = useState([]);
+  const [cicloRenacimientoFiltro, setCicloRenacimientoFiltro] = useState('todos');
+  const [materiales, setMateriales] = useState([]);
   const [droides, setDroides] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -78,17 +131,27 @@ function InformacionDroidTycoon() {
 
   const cargarDatos = useCallback(async () => {
     try {
-      const [registrosFusion, registrosReglas, registrosDroides] = await Promise.all([
+      const [
+        registrosFusion,
+        registrosReglas,
+        registrosDroides,
+        registrosRenacimientos,
+        registrosMateriales,
+      ] = await Promise.all([
         cargarTodosLosRegistros(fusionesService.getAll),
         cargarTodosLosRegistros(reglasFusionService.getAll),
         cargarTodosLosRegistros(droidesService.getAll),
+        cargarTodosLosRegistros(renacimientosService.getAll),
+        cargarTodosLosRegistros(materialDroidTycoonService.getAll),
       ]);
       setFusiones(registrosFusion);
       setReglas(registrosReglas);
       setDroides(registrosDroides);
+      setRenacimientos(registrosRenacimientos);
+      setMateriales(registrosMateriales);
     } catch (errorCarga) {
       console.error('Error al cargar la información de Droid Tycoon:', errorCarga);
-      setError('No se pudo cargar la información de fusiones. Intenta de nuevo.');
+      setError('No se pudo cargar la información de Droid Tycoon. Intenta de nuevo.');
     } finally {
       setCargando(false);
     }
@@ -113,6 +176,42 @@ function InformacionDroidTycoon() {
     [reglas],
   );
 
+  const renacimientosOrdenados = useMemo(
+    () => [...renacimientos].sort(
+      (a, b) => a.ciclo - b.ciclo || a.numeroOrden - b.numeroOrden || a.id - b.id,
+    ),
+    [renacimientos],
+  );
+
+  const renacimientosFiltrados = useMemo(
+    () => cicloRenacimientoFiltro === 'todos'
+      ? renacimientosOrdenados
+      : renacimientosOrdenados.filter(
+        (renacimiento) => String(renacimiento.ciclo) === cicloRenacimientoFiltro,
+      ),
+    [cicloRenacimientoFiltro, renacimientosOrdenados],
+  );
+
+  const renacimientosPorCiclo = useMemo(
+    () => renacimientosOrdenados.reduce((grupos, renacimiento) => {
+      const ciclo = String(renacimiento.ciclo);
+      grupos.set(ciclo, [...(grupos.get(ciclo) ?? []), renacimiento]);
+      return grupos;
+    }, new Map()),
+    [renacimientosOrdenados],
+  );
+
+  const materialesOpciones = useMemo(
+    () => [...materiales]
+      .sort((a, b) => a.numeroOrden - b.numeroOrden || a.id - b.id)
+      .map((material) => ({
+        id: `material-${material.id}`,
+        value: material.material,
+        label: material.material,
+      })),
+    [materiales],
+  );
+
   const droidesOrdenados = useMemo(
     () => [...droides].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
     [droides],
@@ -127,6 +226,26 @@ function InformacionDroidTycoon() {
       item: droide,
     })),
     [droidesOrdenados],
+  );
+
+  const obtenerOpcionesDroides = (valor) => (
+    valor && !droidesOpciones.some((opcion) => opcion.value === valor)
+      ? [...droidesOpciones, {
+        id: `droide-actual-${normalizarNombre(valor)}`,
+        value: valor,
+        label: valor,
+      }]
+      : droidesOpciones
+  );
+
+  const obtenerOpcionesMateriales = (valor) => (
+    valor && !materialesOpciones.some((opcion) => opcion.value === valor)
+      ? [...materialesOpciones, {
+        id: `material-actual-${normalizarNombre(valor)}`,
+        value: valor,
+        label: valor,
+      }]
+      : materialesOpciones
   );
 
   const secciones = [
@@ -154,6 +273,65 @@ function InformacionDroidTycoon() {
       }
       : { numeroOrden: String(siguienteNumeroOrden), descripcion: '' });
     setRegistroEditando(null);
+    setErrorFormulario('');
+    setErrorOperacion('');
+    setModalAbierto(true);
+  };
+
+  const abrirFormularioRenacimiento = () => {
+    const siguienteNumeroOrden = renacimientos.reduce(
+      (mayor, registro) => Math.max(mayor, Number(registro.numeroOrden) || 0),
+      0,
+    ) + 1;
+    setTipoRegistro('renacimientos');
+    setNuevoRegistro({
+      ciclo: '1',
+      numeroOrden: String(siguienteNumeroOrden),
+      cantidadCreditosValor: '',
+      cantidadCreditosUnidad: 'K',
+      droide1: '',
+      material1: '',
+      sePuedeVenderDroide1: false,
+      droide2: '',
+      material2: '',
+      sePuedeVenderDroide2: false,
+      droide3: '',
+      material3: '',
+      sePuedeVenderDroide3: false,
+      cantidadCristalesNovaRenacimiento: '',
+      cantidadCristalesNovaSuperRenacimiento: '',
+      cantidadAumentadaCreditos: '',
+      cantidadAumentadaXP: '',
+    });
+    setRegistroEditando(null);
+    setErrorFormulario('');
+    setErrorOperacion('');
+    setModalAbierto(true);
+  };
+
+  const abrirEdicionRenacimiento = (registro) => {
+    const { cantidad, unidad } = separarCantidadCreditos(registro.cantidadCreditos);
+    setTipoRegistro('renacimientos');
+    setRegistroEditando({ id: registro.id, tipo: 'renacimientos' });
+    setNuevoRegistro({
+      ciclo: String(registro.ciclo),
+      numeroOrden: String(registro.numeroOrden),
+      cantidadCreditosValor: cantidad,
+      cantidadCreditosUnidad: unidad,
+      droide1: registro.droide1,
+      material1: registro.material1,
+      sePuedeVenderDroide1: Boolean(registro.sePuedeVenderDroide1),
+      droide2: registro.droide2,
+      material2: registro.material2,
+      sePuedeVenderDroide2: Boolean(registro.sePuedeVenderDroide2),
+      droide3: registro.droide3,
+      material3: registro.material3,
+      sePuedeVenderDroide3: Boolean(registro.sePuedeVenderDroide3),
+      cantidadCristalesNovaRenacimiento: String(registro.cantidadCristalesNovaRenacimiento),
+      cantidadCristalesNovaSuperRenacimiento: String(registro.cantidadCristalesNovaSuperRenacimiento),
+      cantidadAumentadaCreditos: String(registro.cantidadAumentadaCreditos),
+      cantidadAumentadaXP: String(registro.cantidadAumentadaXP),
+    });
     setErrorFormulario('');
     setErrorOperacion('');
     setModalAbierto(true);
@@ -192,13 +370,20 @@ function InformacionDroidTycoon() {
     setNuevoRegistro((actual) => ({ ...actual, [name]: value }));
   };
 
+  const manejarCambioCheckbox = (event) => {
+    const { name, checked } = event.target;
+    setNuevoRegistro((actual) => ({ ...actual, [name]: checked }));
+  };
+
   const guardarRegistro = async (event) => {
     event.preventDefault();
     setErrorFormulario('');
 
     const camposTexto = tipoRegistro === 'recetas'
       ? ['droide1', 'droide2', 'droide3', 'droideResultante', 'rarezaResultante']
-      : ['descripcion'];
+      : tipoRegistro === 'renacimientos'
+        ? ['droide1', 'material1', 'droide2', 'material2', 'droide3', 'material3']
+        : ['descripcion'];
 
     if (camposTexto.some((campo) => !nuevoRegistro[campo]?.trim())) {
       setErrorFormulario(tipoRegistro === 'recetas'
@@ -211,6 +396,43 @@ function InformacionDroidTycoon() {
     if (!Number.isInteger(numeroOrden) || numeroOrden < 0) {
       setErrorFormulario('El número de orden debe ser un entero igual o mayor que cero.');
       return;
+    }
+
+    let cantidadCreditosFormateada = '';
+    if (tipoRegistro === 'renacimientos') {
+      const camposNumericos = [
+        'ciclo',
+        'cantidadCristalesNovaRenacimiento',
+        'cantidadCristalesNovaSuperRenacimiento',
+        'cantidadAumentadaCreditos',
+        'cantidadAumentadaXP',
+      ];
+      const valoresInvalidos = camposNumericos.some((campo) => (
+        !Number.isInteger(Number(nuevoRegistro[campo])) || Number(nuevoRegistro[campo]) < 0
+      ));
+
+      if (valoresInvalidos) {
+        setErrorFormulario('El ciclo y las cantidades deben ser números enteros iguales o mayores que cero.');
+        return;
+      }
+
+      const cantidadCreditos = nuevoRegistro.cantidadCreditosValor?.trim() || '';
+      const unidadCreditos = nuevoRegistro.cantidadCreditosUnidad || '';
+      if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(cantidadCreditos)) {
+        setErrorFormulario('La cantidad de créditos debe ser un número válido, por ejemplo 10 o 15.2.');
+        return;
+      }
+
+      if (unidadCreditos && !UNIDADES_CREDITOS.includes(unidadCreditos)) {
+        setErrorFormulario('Selecciona una unidad válida para la cantidad de créditos.');
+        return;
+      }
+
+      cantidadCreditosFormateada = `${cantidadCreditos}${unidadCreditos}`;
+      if (cantidadCreditosFormateada.length > 50) {
+        setErrorFormulario('La cantidad de créditos debe tener como máximo 50 caracteres.');
+        return;
+      }
     }
 
     setGuardando(true);
@@ -228,6 +450,33 @@ function InformacionDroidTycoon() {
           ? await fusionesService.update(registroEditando.id, datos)
           : await fusionesService.create(datos);
         setFusiones((actuales) => registroEditando
+          ? actuales.map((registro) => (
+            registro.id === registroEditando.id ? response.data : registro
+          ))
+          : [...actuales, response.data]);
+      } else if (tipoRegistro === 'renacimientos') {
+        const datos = {
+          ciclo: Number(nuevoRegistro.ciclo),
+          numeroOrden,
+          cantidadCreditos: cantidadCreditosFormateada,
+          droide1: nuevoRegistro.droide1.trim(),
+          material1: nuevoRegistro.material1.trim(),
+          sePuedeVenderDroide1: Boolean(nuevoRegistro.sePuedeVenderDroide1),
+          droide2: nuevoRegistro.droide2.trim(),
+          material2: nuevoRegistro.material2.trim(),
+          sePuedeVenderDroide2: Boolean(nuevoRegistro.sePuedeVenderDroide2),
+          droide3: nuevoRegistro.droide3.trim(),
+          material3: nuevoRegistro.material3.trim(),
+          sePuedeVenderDroide3: Boolean(nuevoRegistro.sePuedeVenderDroide3),
+          cantidadCristalesNovaRenacimiento: Number(nuevoRegistro.cantidadCristalesNovaRenacimiento),
+          cantidadCristalesNovaSuperRenacimiento: Number(nuevoRegistro.cantidadCristalesNovaSuperRenacimiento),
+          cantidadAumentadaCreditos: Number(nuevoRegistro.cantidadAumentadaCreditos),
+          cantidadAumentadaXP: Number(nuevoRegistro.cantidadAumentadaXP),
+        };
+        const response = registroEditando
+          ? await renacimientosService.update(registroEditando.id, datos)
+          : await renacimientosService.create(datos);
+        setRenacimientos((actuales) => registroEditando
           ? actuales.map((registro) => (
             registro.id === registroEditando.id ? response.data : registro
           ))
@@ -251,7 +500,9 @@ function InformacionDroidTycoon() {
       setErrorFormulario('');
     } catch (errorGuardado) {
       console.error(
-        registroEditando ? 'Error al actualizar un registro de fusión:' : 'Error al agregar un registro de fusión:',
+        registroEditando
+          ? `Error al actualizar un registro de ${tipoRegistro}:`
+          : `Error al agregar un registro de ${tipoRegistro}:`,
         errorGuardado,
       );
       const detalle = errorGuardado.response?.data?.detail;
@@ -278,14 +529,19 @@ function InformacionDroidTycoon() {
       if (registro.tipo === 'recetas') {
         await fusionesService.delete(registro.id);
         setFusiones((actuales) => actuales.filter((fusion) => fusion.id !== registro.id));
+      } else if (registro.tipo === 'renacimientos') {
+        await renacimientosService.delete(registro.id);
+        setRenacimientos((actuales) => actuales.filter((renacimiento) => renacimiento.id !== registro.id));
       } else {
         await reglasFusionService.delete(registro.id);
         setReglas((actuales) => actuales.filter((regla) => regla.id !== registro.id));
       }
     } catch (errorEliminacion) {
-      console.error('Error al eliminar un registro de fusión:', errorEliminacion);
+      console.error(`Error al eliminar un registro de ${registro.tipo}:`, errorEliminacion);
       setErrorOperacion(
-        `No se pudo eliminar ${registro.tipo === 'recetas' ? 'la receta' : 'la regla'} de fusión. Intenta de nuevo.`,
+        registro.tipo === 'renacimientos'
+          ? 'No se pudo eliminar el renacimiento. Intenta de nuevo.'
+          : `No se pudo eliminar ${registro.tipo === 'recetas' ? 'la receta' : 'la regla'} de fusión. Intenta de nuevo.`,
       );
     } finally {
       setEliminandoId(null);
@@ -315,7 +571,12 @@ function InformacionDroidTycoon() {
     }
 
     const { tipo, registro, direccion } = movimientoPendiente;
-    const registros = [...(tipo === 'recetas' ? fusiones : reglas)]
+    const registrosOrigen = tipo === 'recetas'
+      ? fusiones
+      : tipo === 'renacimientos'
+        ? renacimientos.filter((renacimiento) => renacimiento.ciclo === registro.ciclo)
+        : reglas;
+    const registros = [...registrosOrigen]
       .sort((a, b) => a.numeroOrden - b.numeroOrden || a.id - b.id);
     const posicionActual = registros.findIndex((item) => item.id === registro.id);
     if (posicionActual < 0) {
@@ -335,7 +596,11 @@ function InformacionDroidTycoon() {
     const ordenados = [...registros];
     const [registroMovido] = ordenados.splice(posicionActual, 1);
     ordenados.splice(nuevaPosicion, 0, registroMovido);
-    const servicio = tipo === 'recetas' ? fusionesService : reglasFusionService;
+    const servicio = tipo === 'recetas'
+      ? fusionesService
+      : tipo === 'renacimientos'
+        ? renacimientosService
+        : reglasFusionService;
 
     setMoviendo(true);
     setErrorMovimiento('');
@@ -353,6 +618,11 @@ function InformacionDroidTycoon() {
       }));
       if (tipo === 'recetas') {
         setFusiones(actualizados);
+      } else if (tipo === 'renacimientos') {
+        const ordenActualizado = new Map(actualizados.map((item) => [item.id, item]));
+        setRenacimientos((actuales) => actuales.map(
+          (item) => ordenActualizado.get(item.id) ?? item,
+        ));
       } else {
         setReglas(actualizados);
       }
@@ -363,6 +633,8 @@ function InformacionDroidTycoon() {
         const registrosRecargados = await cargarTodosLosRegistros(servicio.getAll);
         if (tipo === 'recetas') {
           setFusiones(registrosRecargados);
+        } else if (tipo === 'renacimientos') {
+          setRenacimientos(registrosRecargados);
         } else {
           setReglas(registrosRecargados);
         }
@@ -372,9 +644,13 @@ function InformacionDroidTycoon() {
             actual ? { ...actual, registro: registroRecargado } : actual
           ));
         }
-        setErrorMovimiento('El movimiento no se completó por completo; se actualizó la lista con el orden guardado.');
+        setErrorMovimiento(
+          tipo === 'renacimientos'
+            ? 'El movimiento no se completó por completo; se actualizó la lista de renacimientos con el orden guardado.'
+            : 'El movimiento no se completó por completo; se actualizó la lista con el orden guardado.',
+        );
       } catch (errorRecarga) {
-        console.error('Error al recargar el orden de fusiones:', errorRecarga);
+        console.error(`Error al recargar el orden de ${tipo}:`, errorRecarga);
         setErrorMovimiento('No se pudo completar ni recargar el movimiento. Intenta de nuevo.');
       }
     } finally {
@@ -408,6 +684,9 @@ function InformacionDroidTycoon() {
               {seccion.id === 'fusiones' && (
                 <span className="droidex-nav-count">{fusiones.length + reglas.length}</span>
               )}
+              {seccion.id === 'renacimientos' && (
+                <span className="droidex-nav-count">{renacimientosFiltrados.length}</span>
+              )}
             </button>
           ))}
         </nav>
@@ -424,20 +703,20 @@ function InformacionDroidTycoon() {
           <div>
             <p className="droidex-eyebrow">Droid Tycoon</p>
             <h1>
-              {seccionActiva === 'fusiones'
-                ? 'Fusiones'
-                : secciones.find((seccion) => seccion.id === seccionActiva)?.etiqueta}
+              {secciones.find((seccion) => seccion.id === seccionActiva)?.etiqueta}
             </h1>
             <p className="droidex-subtitle">
               {seccionActiva === 'fusiones'
                 ? 'Consulta las recetas y reglas disponibles para fusionar droides.'
+                : seccionActiva === 'renacimientos'
+                  ? 'Consulta las recetas, requisitos y recompensas de cada renacimiento.'
                 : `La información de ${secciones.find((seccion) => seccion.id === seccionActiva)?.etiqueta.toLowerCase()} estará disponible próximamente.`}
             </p>
           </div>
-          {seccionActiva === 'fusiones' && (
+          {(seccionActiva === 'fusiones' || seccionActiva === 'renacimientos') && (
             <div className="droidex-header-stat">
-              <span>{fusiones.length}</span>
-              <small>Recetas</small>
+              <span>{seccionActiva === 'fusiones' ? fusiones.length : renacimientosFiltrados.length}</span>
+              <small>{seccionActiva === 'fusiones' ? 'Recetas' : 'Renacimientos'}</small>
             </div>
           )}
         </header>
@@ -560,11 +839,15 @@ function InformacionDroidTycoon() {
                         </div>
                         <div className="informacion-fusion-components">
                           {[fusion.droide1, fusion.droide2, fusion.droide3].map((nombre, indiceDroide) => (
-                            <ImagenDroide
-                              key={`${fusion.id}-${indiceDroide}`}
-                              nombre={nombre}
-                              droide={droidesPorNombre.get(normalizarNombre(nombre))}
-                            />
+                            <Fragment key={`${fusion.id}-${indiceDroide}`}>
+                              {indiceDroide > 0 && (
+                                <span className="informacion-fusion-arrow" aria-hidden="true">+</span>
+                              )}
+                              <ImagenDroide
+                                nombre={nombre}
+                                droide={droidesPorNombre.get(normalizarNombre(nombre))}
+                              />
+                            </Fragment>
                           ))}
                         </div>
                         <span className="informacion-fusion-arrow" aria-hidden="true">→</span>
@@ -636,6 +919,179 @@ function InformacionDroidTycoon() {
               )}
             </section>
           </>
+        ) : seccionActiva === 'renacimientos' ? (
+          <>
+            <div className="informacion-fusion-controls">
+              <div className="informacion-fusion-tabs" role="tablist" aria-label="Información de renacimientos">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-recetas-renacimiento"
+                  aria-selected="true"
+                  aria-controls="panel-renacimiento"
+                  className="active"
+                >
+                  ♻️ Recetas de Renacimiento
+                </button>
+              </div>
+              <label className="informacion-renacimiento-cycle-filter">
+                <select
+                  value={cicloRenacimientoFiltro}
+                  onChange={(event) => setCicloRenacimientoFiltro(event.target.value)}
+                  aria-label="Filtrar renacimientos por ciclo"
+                >
+                  <option value="todos">Todos los ciclos</option>
+                  {[1, 2, 3, 4, 5, 6].map((ciclo) => (
+                    <option key={ciclo} value={String(ciclo)}>Ciclo {ciclo}</option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="informacion-fusion-add-button"
+                onClick={abrirFormularioRenacimiento}
+                disabled={cargando || Boolean(error)}
+              >
+                + Agregar renacimiento
+              </button>
+            </div>
+
+            <section
+              id="panel-renacimiento"
+              role="tabpanel"
+              aria-labelledby="tab-recetas-renacimiento"
+            >
+              {errorOperacion && (
+                <div className="droidex-error" role="alert">
+                  <span>{errorOperacion}</span>
+                  <button type="button" onClick={() => setErrorOperacion('')}>
+                    Cerrar
+                  </button>
+                </div>
+              )}
+              {error ? (
+                <div className="droidex-error" role="alert">
+                  <span>{error}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError('');
+                      setCargando(true);
+                      setIntentoCarga((intento) => intento + 1);
+                    }}
+                  >
+                    Reintentar
+                  </button>
+                </div>
+              ) : cargando ? (
+                <div className="droidex-message" role="status">Cargando renacimientos...</div>
+              ) : renacimientosOrdenados.length === 0 ? (
+                <div className="droidex-message">Todavía no hay renacimientos registrados.</div>
+              ) : renacimientosFiltrados.length === 0 ? (
+                <div className="droidex-message">
+                  No hay recetas de renacimiento para el ciclo {cicloRenacimientoFiltro}.
+                </div>
+              ) : (
+                <div className="informacion-renacimiento-list" aria-label="Recetas de renacimiento">
+                  {renacimientosFiltrados.map((renacimiento) => {
+                    const renacimientosDelCiclo = renacimientosPorCiclo.get(
+                      String(renacimiento.ciclo),
+                    ) ?? [];
+                    const indice = renacimientosDelCiclo.findIndex(
+                      (item) => item.id === renacimiento.id,
+                    );
+                    const claveRenacimiento = `renacimientos-${renacimiento.id}`;
+
+                    return (
+                    <article className="informacion-renacimiento-row" key={renacimiento.id}>
+                      <div className="informacion-renacimiento-cost">
+                        <strong>#{renacimiento.numeroOrden}</strong>
+                        <strong>{formatearCantidadCreditos(renacimiento.cantidadCreditos)} créditos</strong>
+                        <div className="informacion-fusion-row-actions">
+                          <button
+                            type="button"
+                            aria-label={`Mover renacimiento ${renacimiento.numeroOrden} del ciclo ${renacimiento.ciclo} hacia arriba`}
+                            title="Mover hacia arriba"
+                            disabled={indice === 0 || eliminandoId === claveRenacimiento}
+                            onClick={() => abrirMovimiento('renacimientos', renacimiento, 'arriba')}
+                          >
+                            ⬆️
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Mover renacimiento ${renacimiento.numeroOrden} del ciclo ${renacimiento.ciclo} hacia abajo`}
+                            title="Mover hacia abajo"
+                            disabled={
+                              indice === renacimientosDelCiclo.length - 1
+                              || eliminandoId === claveRenacimiento
+                            }
+                            onClick={() => abrirMovimiento('renacimientos', renacimiento, 'abajo')}
+                          >
+                            ⬇️
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Editar renacimiento del ciclo ${renacimiento.ciclo}`}
+                            title="Editar renacimiento"
+                            disabled={eliminandoId === `renacimientos-${renacimiento.id}`}
+                            onClick={() => abrirEdicionRenacimiento(renacimiento)}
+                          >
+                            ✏️
+                          </button>
+                          <button
+                            type="button"
+                            className="delete"
+                            aria-label={`Eliminar renacimiento del ciclo ${renacimiento.ciclo}`}
+                            title="Eliminar renacimiento"
+                            disabled={eliminandoId === `renacimientos-${renacimiento.id}`}
+                            onClick={() => setRegistroAEliminar({
+                              ...renacimiento,
+                              tipo: 'renacimientos',
+                            })}
+                          >
+                            🗑️
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="informacion-renacimiento-droides">
+                        {[1, 2, 3].map((numeroDroide) => (
+                          <Fragment key={`${renacimiento.id}-${numeroDroide}`}>
+                            {numeroDroide > 1 && (
+                              <span className="informacion-fusion-arrow" aria-hidden="true">+</span>
+                            )}
+                            <ImagenDroide
+                              nombre={renacimiento[`droide${numeroDroide}`]}
+                              droide={droidesPorNombre.get(
+                                normalizarNombre(renacimiento[`droide${numeroDroide}`]),
+                              )}
+                              material={renacimiento[`material${numeroDroide}`]}
+                              puedeVender={renacimiento[`sePuedeVenderDroide${numeroDroide}`]}
+                            />
+                          </Fragment>
+                        ))}
+                      </div>
+
+                      <div className="informacion-renacimiento-rewards">
+                        {[
+                          ['Cristales Nova', renacimiento.cantidadCristalesNovaRenacimiento],
+                          ['Cristales Nova de Super Renacimiento', renacimiento.cantidadCristalesNovaSuperRenacimiento],
+                          ['Aumento de créditos', renacimiento.cantidadAumentadaCreditos],
+                          ['Aumento de XP', renacimiento.cantidadAumentadaXP],
+                        ].map(([etiqueta, cantidad]) => (
+                          <div className="informacion-renacimiento-reward" key={etiqueta}>
+                            <small>{etiqueta}</small>
+                            <strong>{Number(cantidad).toLocaleString('es')}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </>
         ) : (
           <div className="droidex-message">
             Esta sección todavía no cuenta con información disponible.
@@ -660,7 +1116,11 @@ function InformacionDroidTycoon() {
                   <p className="droidex-eyebrow">Droid Tycoon</p>
                   <h2 id="informacion-fusion-modal-title">
                     {registroEditando ? 'Editar' : 'Agregar'}{' '}
-                    {tipoRegistro === 'recetas' ? 'receta de fusión' : 'regla de fusión'}
+                    {tipoRegistro === 'recetas'
+                      ? 'receta de fusión'
+                      : tipoRegistro === 'renacimientos'
+                        ? 'receta de renacimiento'
+                        : 'regla de fusión'}
                   </h2>
                 </div>
                 <button
@@ -686,6 +1146,21 @@ function InformacionDroidTycoon() {
                   required
                 />
               </label>
+
+              {tipoRegistro === 'renacimientos' && (
+                <label>
+                  Ciclo
+                  <input
+                    type="number"
+                    name="ciclo"
+                    min="0"
+                    step="1"
+                    value={nuevoRegistro.ciclo || ''}
+                    onChange={manejarCambioFormulario}
+                    required
+                  />
+                </label>
+              )}
 
               {tipoRegistro === 'recetas' ? (
                 <>
@@ -723,6 +1198,98 @@ function InformacionDroidTycoon() {
                       readOnly
                     />
                   </label>
+                </>
+              ) : tipoRegistro === 'renacimientos' ? (
+                <>
+                  <div className="informacion-renacimiento-credit-inputs">
+                    <label className="informacion-renacimiento-credit-field">
+                      Cantidad de créditos
+                      <input
+                        type="text"
+                        name="cantidadCreditosValor"
+                        inputMode="decimal"
+                        maxLength="50"
+                        value={nuevoRegistro.cantidadCreditosValor || ''}
+                        onChange={manejarCambioFormulario}
+                        required
+                      />
+                    </label>
+                    <label className="informacion-renacimiento-credit-field">
+                      Unidad
+                      <select
+                        name="cantidadCreditosUnidad"
+                        value={nuevoRegistro.cantidadCreditosUnidad || ''}
+                        onChange={manejarCambioFormulario}
+                      >
+                        <option value="">Sin sufijo</option>
+                        {UNIDADES_CREDITOS.map((unidad) => (
+                          <option key={unidad} value={unidad}>{unidad}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <div className="informacion-renacimiento-form-droides">
+                    {[1, 2, 3].map((numeroDroide) => {
+                      const campoDroide = `droide${numeroDroide}`;
+                      const campoMaterial = `material${numeroDroide}`;
+                      const campoVendible = `sePuedeVenderDroide${numeroDroide}`;
+                      return (
+                        <fieldset className="informacion-renacimiento-form-droide" key={numeroDroide}>
+                          <legend>Droide {numeroDroide}</legend>
+                          <ComboboxFiltrable
+                            id={`informacion-renacimiento-${campoDroide}`}
+                            label="Nombre"
+                            value={nuevoRegistro[campoDroide] || ''}
+                            options={obtenerOpcionesDroides(nuevoRegistro[campoDroide])}
+                            noOptionsText="No hay droides que coincidan."
+                            onChange={(opcion) => setNuevoRegistro((actual) => ({
+                              ...actual,
+                              [campoDroide]: opcion?.value || '',
+                            }))}
+                          />
+                          <ComboboxFiltrable
+                            id={`informacion-renacimiento-${campoMaterial}`}
+                            label="Material"
+                            value={nuevoRegistro[campoMaterial] || ''}
+                            options={obtenerOpcionesMateriales(nuevoRegistro[campoMaterial])}
+                            noOptionsText="No hay materiales que coincidan."
+                            onChange={(opcion) => setNuevoRegistro((actual) => ({
+                              ...actual,
+                              [campoMaterial]: opcion?.value || '',
+                            }))}
+                          />
+                          <label className="droidex-checkbox">
+                            <input
+                              type="checkbox"
+                              name={campoVendible}
+                              checked={Boolean(nuevoRegistro[campoVendible])}
+                              onChange={manejarCambioCheckbox}
+                            />
+                            Se puede vender
+                          </label>
+                        </fieldset>
+                      );
+                    })}
+                  </div>
+                  {[
+                    ['cantidadCristalesNovaRenacimiento', 'Cristales Nova de Renacimiento'],
+                    ['cantidadCristalesNovaSuperRenacimiento', 'Cristales Nova de Super Renacimiento'],
+                    ['cantidadAumentadaCreditos', 'Aumento de créditos'],
+                    ['cantidadAumentadaXP', 'Aumento de XP'],
+                  ].map(([campo, etiqueta]) => (
+                    <label key={campo}>
+                      {etiqueta}
+                      <input
+                        type="number"
+                        name={campo}
+                        min="0"
+                        step="1"
+                        value={nuevoRegistro[campo] || ''}
+                        onChange={manejarCambioFormulario}
+                        required
+                      />
+                    </label>
+                  ))}
                 </>
               ) : (
                 <label>
@@ -798,7 +1365,9 @@ function InformacionDroidTycoon() {
                 <strong>
                   {movimientoPendiente.tipo === 'recetas'
                     ? movimientoPendiente.registro.droideResultante
-                    : `Regla #${movimientoPendiente.registro.numeroOrden}`}
+                    : movimientoPendiente.tipo === 'renacimientos'
+                      ? `Renacimiento del ciclo ${movimientoPendiente.registro.ciclo}`
+                      : `Regla #${movimientoPendiente.registro.numeroOrden}`}
                 </strong>
                 {' '}(orden actual: {movimientoPendiente.registro.numeroOrden})
               </p>
@@ -844,7 +1413,9 @@ function InformacionDroidTycoon() {
           title="🗑️ Confirmar eliminación"
           message={registroAEliminar?.tipo === 'recetas'
             ? `¿Eliminar la receta de "${registroAEliminar.droideResultante}"? Esta acción no se puede deshacer.`
-            : `¿Eliminar la regla "${registroAEliminar?.descripcion ?? ''}"? Esta acción no se puede deshacer.`}
+            : registroAEliminar?.tipo === 'renacimientos'
+              ? `¿Eliminar el renacimiento del ciclo ${registroAEliminar.ciclo}? Esta acción no se puede deshacer.`
+              : `¿Eliminar la regla "${registroAEliminar?.descripcion ?? ''}"? Esta acción no se puede deshacer.`}
           type="warning"
           confirmText="Eliminar"
           onConfirm={eliminarRegistro}

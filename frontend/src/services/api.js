@@ -39,6 +39,15 @@ export const fusionesService = {
   delete: (id) => api.delete(`/fusiones/${id}`),
 };
 
+export const renacimientosService = {
+  getAll: (params = {}) => api.get('/renacimientos/', {
+    params: { limit: 1000, ...params },
+  }),
+  create: (data) => api.post('/renacimientos/', data),
+  update: (id, data) => api.put(`/renacimientos/${id}`, data),
+  delete: (id) => api.delete(`/renacimientos/${id}`),
+};
+
 export const reglasFusionService = {
   getAll: (params = {}) => api.get('/reglas-fusion/', {
     params: { limit: 1000, ...params },
@@ -206,6 +215,24 @@ export const backupService = {
   },
   
   getInfo: () => axios.get(`${API_URL}/backup/info`),
+};
+
+export const backupDroidTycoonService = {
+  generarBackup: (incluirId = false) => {
+    const params = new URLSearchParams();
+    if (incluirId) params.append('incluir_id', 'true');
+    const url = `${API_URL}/backup/droid-tycoon/generar${params.toString() ? `?${params}` : ''}`;
+    return axios.get(url, { responseType: 'blob' });
+  },
+
+  generarBackupTabla: (tablaNombre, incluirId = false) => {
+    const params = new URLSearchParams();
+    if (incluirId) params.append('incluir_id', 'true');
+    const url = `${API_URL}/backup/droid-tycoon/tabla/${tablaNombre}${params.toString() ? `?${params}` : ''}`;
+    return axios.get(url, { responseType: 'blob' });
+  },
+
+  getInfo: () => axios.get(`${API_URL}/backup/droid-tycoon/info`),
 };
 
 export const metodoSubidaNivelService = {

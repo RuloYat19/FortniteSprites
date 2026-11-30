@@ -3,7 +3,12 @@ import { backupService } from '../../services/api';
 import './Administrador.css';
 import ConfirmModal from '../ConfirmModal';
 
-function BackupAdmin() {
+function BackupAdmin({
+  servicioBackup = backupService,
+  titulo = 'Gestión de Backup',
+  subtitulo = 'Genera backups de tu base de datos en formato SQL',
+  prefijoNombreArchivo = '002_backup',
+}) {
   const [loading, setLoading] = useState(false);
   const [loadingInfo, setLoadingInfo] = useState(true);
   const [error, setError] = useState(null);
@@ -30,7 +35,7 @@ function BackupAdmin() {
   const cargarInfoBackup = async () => {
     try {
       setLoadingInfo(true);
-      const response = await backupService.getInfo();
+      const response = await servicioBackup.getInfo();
       setTablasInfo(response.data.tablas);
       setTotalTablas(response.data.total_tablas);
       setError(null);
@@ -67,11 +72,11 @@ function BackupAdmin() {
   const generarBackupCompleto = async (incluirId = false) => {
     setLoading(true);
     try {
-      const response = await backupService.generarBackup(incluirId);
+      const response = await servicioBackup.generarBackup(incluirId);
       
       // Extraer el nombre del archivo del header Content-Disposition
       const contentDisposition = response.headers['content-disposition'];
-      let nombreArchivo = `002_backup_completo.sql`;
+      let nombreArchivo = `${prefijoNombreArchivo}_completo.sql`;
       if (contentDisposition) {
         const match = contentDisposition.match(/filename="?([^"]+)"?/);
         if (match) nombreArchivo = match[1];
@@ -108,11 +113,11 @@ function BackupAdmin() {
 
     setLoading(true);
     try {
-      const response = await backupService.generarBackupTabla(tablaSeleccionada, incluirId);
+      const response = await servicioBackup.generarBackupTabla(tablaSeleccionada, incluirId);
       
       // Extraer el nombre del archivo
       const contentDisposition = response.headers['content-disposition'];
-      let nombreArchivo = `002_backup_${tablaSeleccionada}.sql`;
+      let nombreArchivo = `${prefijoNombreArchivo}_${tablaSeleccionada}.sql`;
       if (contentDisposition) {
         const match = contentDisposition.match(/filename="?([^"]+)"?/);
         if (match) nombreArchivo = match[1];
@@ -160,7 +165,19 @@ function BackupAdmin() {
       'material': 'Materiales',
       'nombresSprites': 'Nombres de Sprites',
       'ordenDefault': 'Orden Default',
-      'ordenRareza': 'Orden por Rareza'
+      'ordenRareza': 'Orden por Rareza',
+      'droide': 'Droides',
+      'materialDroide': 'Materiales de Droides',
+      'materialDroidTycoon': 'Materiales de Droid Tycoon',
+      'nombreDroide': 'Nombres de Droides',
+      'rarezaDroide': 'Rarezas de Droides',
+      'creditosPorSegundo': 'Créditos por Segundo',
+      'chipsVentaDroide': 'Chips al Vender un Droide',
+      'kyberActivarDroide': 'Cristales Kyber para Activar un Droide',
+      'ventajaDroide': 'Ventajas de Droides',
+      'renacimiento': 'Renacimientos',
+      'fusion': 'Fusiones',
+      'reglaFusion': 'Reglas de Fusión'
     };
     return nombres[nombre] || nombre;
   };
@@ -173,7 +190,19 @@ function BackupAdmin() {
       'material': '📦',
       'nombresSprites': '📝',
       'ordenDefault': '📋',
-      'ordenRareza': '🏷️'
+      'ordenRareza': '🏷️',
+      'droide': '🤖',
+      'materialDroide': '📦',
+      'materialDroidTycoon': '🧱',
+      'nombreDroide': '📝',
+      'rarezaDroide': '💎',
+      'creditosPorSegundo': '🪙',
+      'chipsVentaDroide': '🔹',
+      'kyberActivarDroide': '🔮',
+      'ventajaDroide': '✨',
+      'renacimiento': '♻️',
+      'fusion': '🧬',
+      'reglaFusion': '📜'
     };
     return iconos[nombre] || '📊';
   };
@@ -198,9 +227,9 @@ function BackupAdmin() {
     <div className="admin-main" style={{ padding: '30px 35px', flex: 1 }}>
       <header className="admin-header">
         <span className="titulo">
-          💾 Gestión de Backup
+          💾 {titulo}
         </span>
-        <p className="admin-subtitle">Genera backups de tu base de datos en formato SQL</p>
+        <p className="admin-subtitle">{subtitulo}</p>
       </header>
 
       {/* 🔵 ESTADÍSTICAS */}

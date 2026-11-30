@@ -199,7 +199,7 @@ class Renacimiento(Base):
     id = Column(Integer, primary_key=True, index=True)
     ciclo = Column(Integer, nullable=False)
     numeroOrden = Column(Integer, nullable=False)
-    cantidadCreditos = Column(Integer, nullable=False)
+    cantidadCreditos = Column(String(50), nullable=False)
     droide1 = Column(String(50), nullable=False, index=True)
     material1 = Column(String(50), nullable=False, index=True)
     sePuedeVenderDroide1 = Column(Boolean, default=False)

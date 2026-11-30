@@ -31,6 +31,19 @@
   font-size: clamp(1.8rem, 3vw, 2.8rem);
 }
 
+.droid-admin-view-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #c3c9d4;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.droid-admin-view-filter .filtro-select {
+  margin: 0;
+}
+
 .droid-admin-main .admin-subtitle {
   margin: 8px 0 0;
 }
@@ -93,6 +106,131 @@
 
 .droid-admin-main .admin-table td {
   overflow-wrap: anywhere;
+}
+
+.chips-matrix-container {
+  border-radius: 0;
+  background: #080808;
+}
+
+.chips-matrix {
+  min-width: 760px;
+  border-collapse: separate;
+  border-spacing: 3px;
+  background: #080808;
+}
+
+.chips-matrix th,
+.chips-matrix td {
+  min-width: 88px;
+  padding: 10px 12px;
+  border: 2px solid #53606d;
+  background: rgba(0, 0, 0, 0.88);
+  color: #f1f3f5;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.chips-matrix thead th:first-child,
+.chips-matrix tbody th {
+  border-color: #df7629;
+  color: #f2bf57;
+}
+
+.chips-matrix thead th:nth-child(2) {
+  border-color: #8ad1a7;
+  color: #9ce0b7;
+}
+
+.chips-matrix thead th:nth-child(3) {
+  border-color: #82e2e8;
+  color: #a1edf0;
+}
+
+.chips-matrix thead th:nth-child(4) {
+  border-color: #a84bd1;
+  color: #c36be6;
+}
+
+.chips-matrix thead th:nth-child(5) {
+  border-color: #db8d2e;
+  color: #f0a33d;
+}
+
+.chips-matrix thead th:nth-child(6) {
+  border-color: #bd2864;
+  color: #e24883;
+}
+
+.chips-matrix tbody tr:hover {
+  background: transparent;
+}
+
+.chips-matrix tbody td {
+  height: 48px;
+}
+
+.chips-matrix-cell-entries {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+
+.chips-matrix-values {
+  color: #f1f3f5;
+  font-size: 1.05rem;
+}
+
+.chips-matrix-empty {
+  color: #66717e;
+  font-weight: 400;
+}
+
+.chips-matrix-cell-entry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.chips-matrix-edit,
+.chips-matrix-delete,
+.chips-matrix-add {
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #f1f3f5;
+  cursor: pointer;
+  font: inherit;
+}
+
+.chips-matrix-edit:hover,
+.chips-matrix-add:hover {
+  background: rgba(53, 207, 53, 0.18);
+  color: #7de37d;
+}
+
+.chips-matrix-edit span {
+  margin-left: 3px;
+  font-size: 0.75rem;
+}
+
+.chips-matrix-delete {
+  font-size: 0.8rem;
+}
+
+.chips-matrix-delete:hover {
+  background: rgba(244, 67, 54, 0.18);
+}
+
+.chips-matrix-add {
+  width: 34px;
+  height: 34px;
+  color: #7de37d;
+  font-size: 1.35rem;
 }
 
 .droid-admin-main .btn-mover-orden {

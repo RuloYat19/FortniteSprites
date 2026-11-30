@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from datetime import datetime
 from typing import Optional
 
@@ -382,7 +382,7 @@ class VentajaDroideResponse(VentajaDroideBase, DroidTycoonResponse):
 class RenacimientoBase(BaseModel):
     ciclo: int
     numeroOrden: int
-    cantidadCreditos: int
+    cantidadCreditos: str = Field(min_length=1, max_length=50)
     droide1: str
     material1: str
     sePuedeVenderDroide1: bool = False
@@ -403,7 +403,7 @@ class RenacimientoCreate(RenacimientoBase):
 class RenacimientoUpdate(BaseModel):
     ciclo: Optional[int] = None
     numeroOrden: Optional[int] = None
-    cantidadCreditos: Optional[int] = None
+    cantidadCreditos: Optional[str] = Field(default=None, min_length=1, max_length=50)
     droide1: Optional[str] = None
     material1: Optional[str] = None
     sePuedeVenderDroide1: Optional[bool] = None
@@ -419,7 +419,10 @@ class RenacimientoUpdate(BaseModel):
     cantidadAumentadaXP: Optional[int] = None
 
 class RenacimientoResponse(RenacimientoBase, DroidTycoonResponse):
-    pass
+    @field_validator("cantidadCreditos", mode="before")
+    @classmethod
+    def convertir_creditos_a_texto(cls, value):
+        return str(value) if value is not None else value
 
 class FusionBase(BaseModel):
     numeroOrden: int

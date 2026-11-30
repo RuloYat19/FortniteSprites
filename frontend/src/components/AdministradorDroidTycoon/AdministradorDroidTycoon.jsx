@@ -9,6 +9,7 @@ import {
   rarezasDroidesService,
 } from '../../services/api';
 import CatalogoDroidTycoonAdmin from './CatalogoDroidTycoonAdmin';
+import BackupDroidTycoonAdmin from './BackupDroidTycoonAdmin';
 import '../Administrador/Administrador.css';
 import './AdministradorDroidTycoon.css';
 
@@ -104,26 +105,42 @@ function AdministradorDroidTycoon() {
           <h2>Admin Droid Tycoon</h2>
         </div>
 
-        <nav className="sidebar-nav" aria-label="Catálogos de Droid Tycoon">
+        <nav className="sidebar-nav" aria-label="Secciones de administración de Droid Tycoon">
           <div className="nav-section">
             <div className="nav-section-title">📊 Catálogos</div>
             <ul>
               {catalogos.map((catalogo) => (
                 <li
                   key={catalogo.key}
-                  className={catalogoActivo.key === catalogo.key ? 'active' : ''}
+                  className={seccionActiva === catalogo.key ? 'active' : ''}
                 >
                   <button
                     type="button"
                     className="droid-admin-nav-button"
                     onClick={() => setSeccionActiva(catalogo.key)}
-                    aria-current={catalogoActivo.key === catalogo.key ? 'page' : undefined}
+                    aria-current={seccionActiva === catalogo.key ? 'page' : undefined}
                   >
                     <span className="nav-icon" aria-hidden="true">{catalogo.icon}</span>
                     <span>{catalogo.label}</span>
                   </button>
                 </li>
               ))}
+            </ul>
+          </div>
+          <div className="nav-section">
+            <div className="nav-section-title">🛠️ Herramientas</div>
+            <ul>
+              <li className={seccionActiva === 'backup' ? 'active' : ''}>
+                <button
+                  type="button"
+                  className="droid-admin-nav-button"
+                  onClick={() => setSeccionActiva('backup')}
+                  aria-current={seccionActiva === 'backup' ? 'page' : undefined}
+                >
+                  <span className="nav-icon" aria-hidden="true">💾</span>
+                  <span>Backup</span>
+                </button>
+              </li>
             </ul>
           </div>
         </nav>
@@ -139,10 +156,14 @@ function AdministradorDroidTycoon() {
         </div>
       </aside>
 
-      <CatalogoDroidTycoonAdmin
-        key={catalogoActivo.key}
-        configuracion={catalogoActivo}
-      />
+      {seccionActiva === 'backup' ? (
+        <BackupDroidTycoonAdmin />
+      ) : (
+        <CatalogoDroidTycoonAdmin
+          key={catalogoActivo.key}
+          configuracion={catalogoActivo}
+        />
+      )}
     </div>
   );
 }

@@ -9,6 +9,100 @@ from app import models
 
 router = APIRouter(prefix="/api/backup", tags=["backup"])
 
+DROID_TYCOON_TABLAS = [
+    {
+        "modelo": models.MaterialDroidTycoon,
+        "nombre": "materialDroidTycoon",
+        "descripcion": "Materiales de Droid Tycoon",
+    },
+    {
+        "modelo": models.NombreDroide,
+        "nombre": "nombreDroide",
+        "descripcion": "Nombres de Droides",
+    },
+    {
+        "modelo": models.RarezaDroide,
+        "nombre": "rarezaDroide",
+        "descripcion": "Rarezas de Droides",
+    },
+    {
+        "modelo": models.Droide,
+        "nombre": "droide",
+        "descripcion": "Droides",
+    },
+    {
+        "modelo": models.MaterialDroide,
+        "nombre": "materialDroide",
+        "descripcion": "Materiales de Droides",
+    },
+    {
+        "modelo": models.CreditosPorSegundo,
+        "nombre": "creditosPorSegundo",
+        "descripcion": "Créditos por Segundo",
+    },
+    {
+        "modelo": models.ChipsVentaDroide,
+        "nombre": "chipsVentaDroide",
+        "descripcion": "Chips al Vender un Droide",
+    },
+    {
+        "modelo": models.KyberActivarDroide,
+        "nombre": "kyberActivarDroide",
+        "descripcion": "Cristales Kyber para Activar un Droide",
+    },
+    {
+        "modelo": models.VentajaDroide,
+        "nombre": "ventajaDroide",
+        "descripcion": "Ventajas de Droides",
+    },
+    {
+        "modelo": models.Renacimiento,
+        "nombre": "renacimiento",
+        "descripcion": "Renacimientos",
+    },
+    {
+        "modelo": models.Fusion,
+        "nombre": "fusion",
+        "descripcion": "Fusiones",
+    },
+    {
+        "modelo": models.ReglaFusion,
+        "nombre": "reglaFusion",
+        "descripcion": "Reglas de Fusión",
+    },
+]
+
+
+def generar_inserts_droid_tycoon(model, db: Session, tabla_nombre: str, incluir_id: bool):
+    registros = db.query(model).order_by(model.id).all()
+    if not registros:
+        return f"-- No hay datos en la tabla {tabla_nombre}\n"
+
+    columnas = [
+        columna.name
+        for columna in model.__table__.columns
+        if incluir_id or columna.name != "id"
+    ]
+    columnas_str = ", ".join(columnas)
+    inserts = [
+        "-- ============================================",
+        f"-- TABLA: {tabla_nombre}",
+        "-- ============================================",
+    ]
+
+    for registro in registros:
+        valores = ", ".join(
+            valor_a_sql(getattr(registro, columna))
+            for columna in columnas
+        )
+        inserts.append(
+            f"INSERT INTO {tabla_nombre} ({columnas_str}) VALUES ({valores});"
+        )
+
+    inserts.append("")
+    return "\n".join(inserts)
+
+
 # ============================================
 # FUNCIÓN AUXILIAR - Convertir valor a SQL
 # ============================================
@@ -269,3 +363,126 @@ def get_backup_info(db: Session = Depends(get_db)):
         "tablas": tablas,
         "fecha": datetime.now().isoformat()
     }
+
+
+@router.get("/droid-tycoon/info")
+def get_backup_droid_tycoon_info(db: Session = Depends(get_db)):
+    tablas = [
+        {
+            "nombre": tabla["nombre"],
+            "descripcion": tabla["descripcion"],
+            "registros": db.query(tabla["modelo"]).count(),
+        }
+        for tabla in DROID_TYCOON_TABLAS
+    ]
+    return {
+        "total_tablas": len(tablas),
+        "tablas": tablas,
+        "fecha": datetime.now().isoformat(),
+    }
+
+
+@router.get("/droid-tycoon/generar")
+def generar_backup_droid_tycoon(
+    db: Session = Depends(get_db),
+    incluir_id: bool = Query(False, description="Incluir la columna ID en los INSERTs"),
+):
+    try:
+        lineas = [
+            "-- ============================================",
+            "-- BACKUP DE DATOS DROID TYCOON",
+            f"-- Fecha: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+            "-- ============================================",
+            "",
+            "USE FORTNITEDB;",
+            "GO",
+            "",
+        ]
+        lineas.extend(
+            generar_inserts_droid_tycoon(
+                tabla["modelo"],
+                db,
+                tabla["nombre"],
+                incluir_id,
+            )
+            for tabla in DROID_TYCOON_TABLAS
+        )
+
+        fecha = datetime.now().strftime("%Y%m%d_%H%M%S")
+        nombre_archivo = f"003_backup_droid_tycoon_{fecha}.sql"
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            suffix=".sql",
+            delete=False,
+            encoding="utf-8",
+        ) as tmp:
+            tmp.write("\n".join(lineas))
+            tmp_path = tmp.name
+
+        return FileResponse(
+            path=tmp_path,
+            media_type="application/sql",
+            filename=nombre_archivo,
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al generar backup de Droid Tycoon: {str(e)}",
+        ) from e
+
+
+@router.get("/droid-tycoon/tabla/{tabla_nombre}")
+def generar_backup_tabla_droid_tycoon(
+    tabla_nombre: str,
+    db: Session = Depends(get_db),
+    incluir_id: bool = Query(False, description="Incluir la columna ID en los INSERTs"),
+):
+    tabla = next(
+        (tabla for tabla in DROID_TYCOON_TABLAS if tabla["nombre"] == tabla_nombre),
+        None,
+    )
+    if tabla is None:
+        opciones = ", ".join(tabla["nombre"] for tabla in DROID_TYCOON_TABLAS)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Tabla '{tabla_nombre}' no válida. Opciones: {opciones}",
+        )
+
+    try:
+        lineas = [
+            "-- ============================================",
+            f"-- BACKUP DE TABLA DROID TYCOON: {tabla_nombre}",
+            f"-- Fecha: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+            "-- ============================================",
+            "",
+            "USE FORTNITEDB;",
+            "GO",
+            "",
+            generar_inserts_droid_tycoon(
+                tabla["modelo"],
+                db,
+                tabla["nombre"],
+                incluir_id,
+            ),
+        ]
+        fecha = datetime.now().strftime("%Y%m%d_%H%M%S")
+        nombre_archivo = f"003_backup_droid_tycoon_{tabla_nombre}_{fecha}.sql"
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            suffix=".sql",
+            delete=False,
+            encoding="utf-8",
+        ) as tmp:
+            tmp.write("\n".join(lineas))
+            tmp_path = tmp.name
+
+        return FileResponse(
+            path=tmp_path,
+            media_type="application/sql",
+            filename=nombre_archivo,
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al generar backup de {tabla_nombre}: {str(e)}",
+        ) from e
