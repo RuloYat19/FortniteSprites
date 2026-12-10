@@ -13,7 +13,7 @@ router = APIRouter(prefix="/api/cantidad-polvo-extraer", tags=["cantidad-polvo-e
 def get_all_cantidades(
     db: Session = Depends(get_db),
     skip: int = Query(0, ge=0),
-    limit: int = Query(100, ge=1, le=1000),
+    limit: int = Query(1000, ge=1, le=1000),
     material: Optional[str] = None,  # 🔵 NUEVO FILTRO
     rareza: Optional[str] = None,
     nivel_espiritu: Optional[int] = None,
