@@ -244,8 +244,10 @@ function MaterialesAdmin() {
         return 'material-dulce-o-truco';
       case 'afortunado':
         return 'material-afortunado';
-        case 'maldito':
+      case 'maldito':
         return 'material-maldito';
+      case 'infinito':
+        return 'material-infinito';
       default:
         return 'material-normal';
     }

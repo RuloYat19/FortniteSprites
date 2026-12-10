@@ -1,37 +1,43 @@
 USE FORTNITEDB;
 GO
 
--- Agregar columnas a sprits
-ALTER TABLE sprits ADD estaEnElJuego BIT DEFAULT 1;
-ALTER TABLE sprits ADD temporada VARCHAR(20) NULL;
-ALTER TABLE sprits ADD metodoSubidaNivel VARCHAR(100) NULL;
-
--- Agregar columnas a cantidadPolvoEspirituExtraer
-ALTER TABLE cantidadPolvoEspirituExtraer ADD temporada VARCHAR(20) NULL;
-
--- Agregar columnas a cantidadPolvoEspirituInvocar
-ALTER TABLE cantidadPolvoEspirituInvocar ADD temporada VARCHAR(20) NULL;
-
--- Agregar columnas a material
-ALTER TABLE material ADD temporada VARCHAR(20) NULL;
-
--- Agregar columnas a nombresSprites
-ALTER TABLE nombresSprites ADD temporada VARCHAR(20) NULL;
-
--- Agregar columnas a ordenDefault
-ALTER TABLE ordenDefault ADD temporada VARCHAR(20) NULL;
-
--- Agregar columnas a ordenRareza
-ALTER TABLE ordenRareza ADD temporada VARCHAR(20) NULL;
-
--- Actualizar temporada existente
-UPDATE sprits SET temporada = 'C7T3' WHERE temporada IS NULL;
-UPDATE cantidadPolvoEspirituExtraer SET temporada = 'C7T3' WHERE temporada IS NULL;
-UPDATE cantidadPolvoEspirituInvocar SET temporada = 'C7T3' WHERE temporada IS NULL;
-UPDATE material SET temporada = 'C7T3' WHERE temporada IS NULL;
-UPDATE nombresSprites SET temporada = 'C7T3' WHERE temporada IS NULL;
-UPDATE ordenDefault SET temporada = 'C7T3' WHERE temporada IS NULL;
-UPDATE ordenRareza SET temporada = 'C7T3' WHERE temporada IS NULL;
-
-PRINT '✅ Migración completada';
-GO
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (101, 'IT1', 'Normal', 'Raro', 1, 500, '2026-08-27 01:49:22', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (102, 'IT1', 'Normal', 'Raro', 2, 550, '2026-08-30 23:05:27', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (103, 'IT1', 'Normal', 'Raro', 3, 600, '2026-08-30 23:06:52', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (104, 'IT1', 'Normal', 'Raro', 4, 650, '2026-08-30 23:10:18', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (105, 'IT1', 'Normal', 'Raro', 5, 700, '2026-08-30 23:13:07', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (106, 'IT1', 'Normal', 'Épico', 1, 700, '2026-08-30 23:13:29', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (107, 'IT1', 'Normal', 'Épico', 2, 770, '2026-08-30 23:15:06', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (108, 'IT1', 'Normal', 'Épico', 3, 840, '2026-08-30 23:15:27', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (109, 'IT1', 'Normal', 'Épico', 4, 910, '2026-08-30 23:19:02', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (110, 'IT1', 'Normal', 'Épico', 5, 980, '2026-08-30 23:36:46', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (111, 'IT1', 'Normal', 'Legendario', 1, 900, '2026-08-31 01:42:39', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (112, 'IT1', 'Normal', 'Legendario', 2, 990, '2026-08-31 01:43:50', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (113, 'IT1', 'Normal', 'Legendario', 3, 1080, '2026-08-31 01:45:33', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (114, 'IT1', 'Normal', 'Legendario', 4, 1170, '2026-08-31 01:49:03', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (115, 'IT1', 'Normal', 'Legendario', 5, 1260, '2026-08-31 01:56:38', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (116, 'IT1', 'Normal', 'Mítico', 1, 1200, '2026-08-31 09:02:42', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (117, 'IT1', 'Normal', 'Mítico', 2, 1320, '2026-08-31 09:02:53', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (118, 'IT1', 'Normal', 'Mítico', 3, 1440, '2026-08-31 09:03:07', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (119, 'IT1', 'Normal', 'Mítico', 4, 1560, '2026-08-31 09:03:19', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (120, 'IT1', 'Normal', 'Mítico', 5, 1680, '2026-08-31 09:03:30', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (121, 'IT1', 'Variantes', 'Raro', 1, 500, '2026-08-31 09:04:38', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (122, 'IT1', 'Variantes', 'Raro', 2, 625, '2026-08-31 09:04:49', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (123, 'IT1', 'Variantes', 'Raro', 3, 750, '2026-08-31 09:05:04', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (124, 'IT1', 'Variantes', 'Raro', 4, 875, '2026-08-31 09:05:32', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (125, 'IT1', 'Variantes', 'Raro', 5, 1000, '2026-08-31 09:05:44', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (126, 'IT1', 'Variantes', 'Épico', 1, 700, '2026-08-31 09:19:57', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (127, 'IT1', 'Variantes', 'Épico', 2, 770, '2026-08-31 09:20:54', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (128, 'IT1', 'Variantes', 'Épico', 3, 840, '2026-08-31 09:22:32', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (129, 'IT1', 'Variantes', 'Épico', 4, 910, '2026-08-31 09:26:15', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (130, 'IT1', 'Variantes', 'Épico', 5, 980, '2026-08-31 09:33:46', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (131, 'IT1', 'Variantes', 'Legendario', 1, 900, '2026-08-31 23:49:02', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (132, 'IT1', 'Variantes', 'Legendario', 2, 990, '2026-08-31 23:49:13', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (133, 'IT1', 'Variantes', 'Legendario', 3, 1080, '2026-08-31 23:49:26', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (134, 'IT1', 'Variantes', 'Legendario', 4, 1170, '2026-08-31 23:49:36', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (135, 'IT1', 'Variantes', 'Legendario', 5, 1260, '2026-08-31 23:49:48', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (136, 'IT1', 'Variantes', 'Mítico', 1, 1200, '2026-08-31 23:50:43', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (137, 'IT1', 'Variantes', 'Mítico', 2, 1320, '2026-08-31 23:51:51', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (138, 'IT1', 'Variantes', 'Mítico', 3, 1440, '2026-08-31 23:52:02', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (139, 'IT1', 'Variantes', 'Mítico', 4, 1560, '2026-08-31 23:52:15', NULL);
+INSERT INTO cantidadPolvoEspirituExtraer (numeroOrden, temporada, material, rareza, nivelEspiritu, cantidad, created_at, updated_at) VALUES (140, 'IT1', 'Variantes', 'Mítico', 5, 1680, '2026-08-31 23:52:32', NULL);
