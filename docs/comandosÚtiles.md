@@ -218,3 +218,9 @@ FROM cantidadPolvoEspirituExtraer
 ORDER BY temporada, material, rareza, nivelEspiritu;
 " -W -s ","
 ```
+
+### Borrar un intervalo de datos de una tabla en función del numeroOrden
+``` bash
+docker exec -it db_fortnite_sprits /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong!Passw0rd' -C -d FORTNITEDB -Q "DELETE FROM
+cantidadPolvoEspirituExtraer WHERE numeroOrden BETWEEN 101 AND 140;"
+```
